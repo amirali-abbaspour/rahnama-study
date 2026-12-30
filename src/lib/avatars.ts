@@ -39,5 +39,5 @@ export function findAvatar(id: string | null | undefined): AvatarOption | null {
 }
 
 export function avatarUrl(avatar: AvatarOption): string {
-  return `${import.meta.env.BASE_URL}avatars/${avatar.file}`;
+  return `${import.meta.env.BASE_URL}avatars/${avatar.file}?v=2`;
 }
