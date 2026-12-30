@@ -1,0 +1,4 @@
+project_id = "rahnama-study"
+
+[functions.delete-account]
+verify_jwt = true
