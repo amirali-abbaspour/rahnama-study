@@ -11,6 +11,7 @@ import WeeklyGoals from './WeeklyGoals';
 import TasksCard from './TasksCard';
 import { MistakeCard } from './MistakeNotebook';
 import SmartReview from './SmartReview';
+import StudyChain from './StudyChain';
 
 interface DashboardProps {
   user: User;
@@ -117,6 +118,7 @@ export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewT
         <WeeklyGoals user={user} goals={data.weeklyGoals} onChanged={onRefresh} />
         <div className="recommended-frame"><TasksCard user={user} kind="recommended" onPointsChanged={onRefresh} /></div>
         <MistakeCard onOpen={onOpenMistakes} />
+        <StudyChain logs={data.logs} onPointsChanged={onRefresh} />
       </div>
 
       <div className="dashboard-grid">

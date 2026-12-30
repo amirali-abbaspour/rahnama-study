@@ -404,3 +404,47 @@ export interface MistakeRow {
   due_at: string;
   resolved_at: string | null;
 }
+
+// Phase 6: team league + study chain
+export interface TeamMember {
+  user_id: string;
+  display_name: string;
+  avatar_id: string | null;
+  weekly_points: number;
+  total_points: number;
+  is_me: boolean;
+}
+
+export interface MyTeam {
+  id: string;
+  name: string;
+  invite_code: string;
+  created_by: string;
+  is_creator: boolean;
+  member_count: number;
+  max_members: number;
+  members: TeamMember[];
+}
+
+export interface TeamLeaderboardEntry {
+  team_id: string;
+  name: string;
+  member_count: number;
+  points: number;
+  is_my_team: boolean;
+}
+
+export interface ChainStatus {
+  streak: number;
+  freeze_used: boolean;
+  freeze_date: string | null;
+  today_logged: boolean;
+  claimed: number[];
+}
+
+export interface ClaimChainResult {
+  milestone: number;
+  points_awarded: number;
+  already_claimed: boolean;
+  streak: number;
+}

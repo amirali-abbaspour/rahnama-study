@@ -4,6 +4,7 @@ import { formatFaNumber } from '../lib/dates';
 import type { LeaderboardPeriodEntry } from '../lib/types';
 import Avatar from './Avatar';
 import Icon from './Icon';
+import TeamLeague from './TeamLeague';
 
 interface LeaderboardProps {
   isAdmin: boolean;
@@ -11,6 +12,7 @@ interface LeaderboardProps {
 }
 
 type Period = 'daily' | 'weekly' | 'all';
+type BoardView = 'individual' | 'teams';
 
 const PERIODS: Array<{ id: Period; label: string; hint: string }> = [
   { id: 'daily', label: 'روزانه', hint: 'امتیازهای امروز؛ جایزه مصطفی در پایان روز قطعی می‌شود.' },
@@ -28,6 +30,7 @@ function rankClass(rank: number): string {
 
 export default function Leaderboard({ isAdmin, onGoExams }: LeaderboardProps) {
   const [period, setPeriod] = useState<Period>('all');
+  const [view, setView] = useState<BoardView>('individual');
   const [entries, setEntries] = useState<LeaderboardPeriodEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -58,13 +61,28 @@ export default function Leaderboard({ isAdmin, onGoExams }: LeaderboardProps) {
         <div>
           <span className="eyebrow">رقابت دوستانه</span>
           <h1>چند چند</h1>
-          <p>{activeHint}</p>
+          <p>{view === 'teams' ? 'تیم‌های حداکثر ۴ نفره؛ مجموع امتیاز اعضا رتبهٔ تیم را می‌سازد.' : activeHint}</p>
         </div>
-        <button type="button" className="button secondary-button" onClick={() => void load(period)} disabled={loading}>
-          <Icon name="refresh" size={16} /> {loading ? 'در حال به‌روزرسانی…' : 'به‌روزرسانی'}
+        {view === 'individual' && (
+          <button type="button" className="button secondary-button" onClick={() => void load(period)} disabled={loading}>
+            <Icon name="refresh" size={16} /> {loading ? 'در حال به‌روزرسانی…' : 'به‌روزرسانی'}
+          </button>
+        )}
+      </div>
+
+      <div className="subsection-tabs" role="tablist" aria-label="نوع رتبه‌بندی">
+        <button type="button" role="tab" aria-selected={view === 'individual'} className={view === 'individual' ? 'active' : ''} onClick={() => setView('individual')}>
+          رتبهٔ فردی
+        </button>
+        <button type="button" role="tab" aria-selected={view === 'teams'} className={view === 'teams' ? 'active' : ''} onClick={() => setView('teams')}>
+          لیگ تیمی
         </button>
       </div>
 
+      {view === 'teams' ? (
+        <TeamLeague />
+      ) : (
+        <>
       <div className="subsection-tabs" role="tablist" aria-label="بازهٔ رتبه‌بندی">
         {PERIODS.map((item) => (
           <button
@@ -121,6 +139,8 @@ export default function Leaderboard({ isAdmin, onGoExams }: LeaderboardProps) {
       <button type="button" className="button primary-button leaderboard-cta" onClick={onGoExams}>
         امتیازت کمه؟ بزن بریم آزمونک <Icon name="arrow" size={17} />
       </button>
+        </>
+      )}
     </section>
   );
 }

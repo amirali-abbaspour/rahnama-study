@@ -6,6 +6,7 @@ import Icon from './Icon';
 import Avatar from './Avatar';
 import { AVATARS, avatarUrl } from '../lib/avatars';
 import MedalsDegrees from './MedalsDegrees';
+import ShareCard from './ShareCard';
 
 interface SettingsPanelProps {
   user: User;
@@ -114,6 +115,8 @@ export default function SettingsPanel({ user, profile, data, isAdmin, onOpenAdmi
       )}
 
       <MedalsDegrees user={user} data={data} displayName={profile?.display_name?.trim() || user.email?.split('@')[0] || 'کاربر رهنما'} />
+
+      <ShareCard user={user} data={data} displayName={profile?.display_name?.trim() || user.email?.split('@')[0] || 'کاربر رهنما'} />
 
       <form className="surface-card settings-card" onSubmit={saveProfile}>
         <div className="settings-section-heading"><span className="settings-icon"><Icon name="user" /></span><div><h3>اطلاعات و هدف</h3><p>هدف روزانه باید به انتخاب خودت باشد.</p></div></div>

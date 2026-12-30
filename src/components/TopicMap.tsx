@@ -198,13 +198,6 @@ export default function TopicMap({
           const activeTopics = chapterTopics.filter((topic) => !excludedSet.has(topic.id));
           const activeDone = activeTopics.filter((topic) => progressMap.get(topic.id)?.status === 'done').length;
           const chapterComplete = activeTopics.length > 0 && activeDone === activeTopics.length;
-          const prevChapters = subjectChapters.slice(0, index);
-          const prevComplete = prevChapters.every((prev) => {
-            const prevTopics = topics.filter((topic) => topic.chapter_id === prev.id && !excludedSet.has(topic.id));
-            return prevTopics.length === 0 || prevTopics.every((topic) => progressMap.get(topic.id)?.status === 'done');
-          });
-          const fogged = !prevComplete && !chapterComplete;
-          const isCurrent = prevComplete && !chapterComplete;
           const treasureClaimed = treasures.has(chapter.id);
           const bossDone = bossDefeated.has(chapter.id);
           const progressPct = activeTopics.length ? Math.round((activeDone / activeTopics.length) * 100) : 0;
@@ -217,14 +210,14 @@ export default function TopicMap({
             <div className={`path-station-row ${offset}`} key={chapter.id}>
               <button
                 type="button"
-                className={`path-station ${allExcluded ? 'is-excluded' : ''} ${isOpen ? 'is-open' : ''} ${fogged ? 'is-fogged' : ''} ${isCurrent ? 'is-current' : ''} ${chapterComplete ? 'is-complete' : ''}`}
+                className={`path-station ${allExcluded ? 'is-excluded' : ''} ${isOpen ? 'is-open' : ''} ${chapterComplete ? 'is-complete' : ''}`}
                 onClick={() => setOpenChapterId(isOpen && !query ? null : chapter.id)}
                 aria-expanded={isOpen}
                 aria-label={`فصل ${formatFaNumber(chapter.order_index)}: ${chapter.title}`}
               >
-                {fogged ? <Icon name="lock" size={20} /> : <span className="station-number">{formatFaNumber(chapter.order_index)}</span>}
+                <span className="station-number">{formatFaNumber(chapter.order_index)}</span>
               </button>
-              <div className={`path-chapter-card surface-card ${allExcluded ? 'is-excluded' : ''} ${fogged ? 'is-fogged' : ''} ${isCurrent ? 'is-current' : ''}`}>
+              <div className={`path-chapter-card surface-card ${allExcluded ? 'is-excluded' : ''}`}>
                 <button
                   type="button"
                   className="path-chapter-heading"
@@ -237,9 +230,7 @@ export default function TopicMap({
                   </span>
                   <Icon name="chevron" size={17} />
                 </button>
-                {isCurrent && <span className="current-marker">تو اینجایی</span>}
                 <div className="chapter-progress" aria-hidden="true"><span style={{ width: `${progressPct}%` }} /></div>
-                {fogged && <p className="fog-note"><Icon name="lock" size={13} /> فصل قبلی را کامل کن تا مه این جزیره کنار برود. مطالعه و ثبت آن همچنان باز است.</p>}
                 {chapterComplete && (
                   <div className="treasure-row">
                     {treasureClaimed ? (
