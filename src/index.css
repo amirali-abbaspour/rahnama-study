@@ -794,3 +794,10 @@ code { border-radius: 5px; padding: 2px 5px; background: var(--surface-soft); di
 .certificate-frame::after { bottom: 8px; inset-inline-end: 12px; transform: rotate(180deg); }
 .certificate-frame h2 { letter-spacing: .5px; }
 .certificate-name { font-size: 30px; border-bottom: 1px solid #e3c878; padding-bottom: 8px; }
+
+/* Keep medal tiers inside their cards */
+.medal-grid { grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); }
+.medal-slot { padding: 14px 10px; min-width: 0; overflow: hidden; }
+.medal-tiers { gap: 8px; justify-content: center; max-width: 100%; }
+.medal-tier { min-width: 0; }
+.medal-icon { width: 46px; height: 46px; flex: 0 0 auto; }
