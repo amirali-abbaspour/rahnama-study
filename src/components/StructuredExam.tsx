@@ -167,6 +167,13 @@ export default function StructuredExam({ exam, onPointsChanged, onFinished }: St
             در مرحلهٔ اصلاحی فقط همین سؤال‌ها دوباره می‌آیند؛ برای هر سؤال
             {' '}{formatFaNumber(Math.round(exam.remedial_seconds_per_question / 60 * 10) / 10)} دقیقه وقت داری.
           </p>
+          {(mainResult.mistakes_recorded ?? 0) > 0 && (
+            <p className="soft-note">
+              سؤال‌های غلط و نزده در دفتر اشتباه‌ها ثبت شد
+              ({formatFaNumber(mainResult.mistakes_recorded ?? 0)} سؤال)؛
+              هرکدام را در مرحلهٔ اصلاحی درست کنی از دفتر حذف می‌شود.
+            </p>
+          )}
           <button type="button" className="button primary-button" onClick={() => setStage('remedial')}>
             ادامه برای یادگیری و اصلاح پاسخ‌ها
           </button>
@@ -196,6 +203,13 @@ export default function StructuredExam({ exam, onPointsChanged, onFinished }: St
                 maxPoints={exam.max_points}
               />
               <TopicReport result={finalResult} />
+              {(finalResult.mistakes_recorded ?? 0) > 0 && (
+                <p className="soft-note">
+                  سؤال‌های غلط و نزده در دفتر اشتباه‌ها ثبت شد
+                  ({formatFaNumber(finalResult.mistakes_recorded ?? 0)} سؤال)؛
+                  یک هفتهٔ دیگر برای جبرانشان برمی‌گردند.
+                </p>
+              )}
               {(finalResult.points_awarded ?? 0) > 0 ? (
                 <div className="form-alert success-alert" role="status">
                   {formatFaNumber(finalResult.points_awarded ?? 0)} امتیاز به حسابت اضافه شد.

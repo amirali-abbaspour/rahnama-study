@@ -243,6 +243,7 @@ export interface SubmitExamResult {
   final_score?: number;
   points_awarded?: number;
   total_points_awarded?: number;
+  mistakes_recorded?: number;
 }
 
 export interface ExamSolution extends StructuredQuestion {
@@ -348,12 +349,14 @@ export interface SubmitDuelAnswerResult {
 
 export interface MistakeQuestion {
   id: string;
+  kind: 'question' | 'exam';
   statement: string;
   options: string[];
-  subject_id: string;
-  topic_id: string;
+  subject_id: string | null;
+  topic_id: string | null;
   topic_title: string;
   subject_name: string;
+  exam_title: string | null;
   wrong_count: number;
   source: 'question' | 'duel' | 'exam';
   last_wrong_at: string;
@@ -375,6 +378,8 @@ export interface SubmitAnswerResult {
   mistake_bonus?: number;
   mistake_resolved?: boolean;
   mistake_recorded?: boolean;
+  kind?: 'question' | 'exam';
+  solution?: string | null;
 }
 
 // Phase 5: smart review + weekly mentor (client-side from existing data)
@@ -391,7 +396,8 @@ export interface PointEvent {
 
 export interface MistakeRow {
   user_id: string;
-  question_id: string;
+  question_id: string | null;
+  exam_question_id?: string | null;
   source: string;
   wrong_count: number;
   last_wrong_at: string;

@@ -7,6 +7,12 @@ import MathText from './MathText';
 
 const LETTERS = ['الف', 'ب', 'ج', 'د'];
 
+const SOURCE_LABELS: Record<MistakeQuestion['source'], string> = {
+  exam: 'آزمونک',
+  question: 'یکی‌یکی',
+  duel: 'دوئل',
+};
+
 export function MistakeCard({ onOpen }: { onOpen: () => void }) {
   const [summary, setSummary] = useState<DueMistakesResult | null>(null);
 
@@ -47,7 +53,7 @@ export function MistakeCard({ onOpen }: { onOpen: () => void }) {
         </p>
       ) : (
         <p className="mistake-card-copy">
-          دفترت خالی است. هر سؤال غلط در یکی‌یکی و دوئل اینجا ثبت می‌شود تا هفتهٔ بعد جبرانش کنی.
+          دفترت خالی است. هر سؤال غلط در آزمونک، یکی‌یکی و دوئل اینجا ثبت می‌شود تا هفتهٔ بعد جبرانش کنی.
         </p>
       )}
       <button type="button" className="button secondary-button" onClick={onOpen}>
@@ -64,6 +70,7 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
   const [choice, setChoice] = useState<number | null>(null);
   const [correctIndex, setCorrectIndex] = useState<number | null>(null);
   const [feedback, setFeedback] = useState('');
+  const [solution, setSolution] = useState<string | null>(null);
   const [resolvedCount, setResolvedCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -84,6 +91,7 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
     setChoice(null);
     setCorrectIndex(null);
     setFeedback('');
+    setSolution(null);
   }, []);
 
   useEffect(() => {
@@ -96,10 +104,16 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
     if (!supabase || !current || choice !== null) return;
     setChoice(index);
     setError('');
-    const { data, error: rpcError } = await supabase.rpc('submit_answer', {
-      p_question_id: current.id,
-      p_choice: index,
-    });
+    const { data, error: rpcError } = current.kind === 'exam'
+      ? await supabase.rpc('submit_mistake_answer', {
+          p_kind: 'exam',
+          p_id: current.id,
+          p_choice: index,
+        })
+      : await supabase.rpc('submit_answer', {
+          p_question_id: current.id,
+          p_choice: index,
+        });
     if (rpcError) {
       setError('ثبت پاسخ انجام نشد. دوباره امتحان کن.');
       setChoice(null);
@@ -107,6 +121,7 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
     }
     const outcome = data as SubmitAnswerResult;
     setCorrectIndex(outcome.correct_index);
+    setSolution(outcome.solution ?? null);
     if (outcome.correct) {
       if (outcome.mistake_resolved) {
         setResolvedCount((count) => count + 1);
@@ -125,6 +140,7 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
     setChoice(null);
     setCorrectIndex(null);
     setFeedback('');
+    setSolution(null);
   };
 
   if (loading) {
@@ -155,7 +171,7 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
           <p>
             {result && result.total_unresolved > 0
               ? 'بقیهٔ اشتباه‌ها هنوز به موعد مرورشان نرسیده‌اند؛ یک هفته بعد از هر اشتباه، سؤال اینجا برمی‌گردد.'
-              : 'دفترت خالی است. سؤال‌های غلط یکی‌یکی و دوئل خودکار اینجا ثبت می‌شوند.'}
+              : 'دفترت خالی است. سؤال‌های غلط و نزدهٔ آزمونک و سؤال‌های غلط یکی‌یکی و دوئل خودکار اینجا ثبت می‌شوند.'}
           </p>
           <button type="button" className="button secondary-button" onClick={() => void load()}>
             <Icon name="refresh" size={15} /> تازه‌سازی
@@ -164,7 +180,9 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
       ) : (
         <div className="question-box">
           <small className="soft-note">
-            {current.subject_name} · {current.topic_title}
+            <span className="exam-chip">{SOURCE_LABELS[current.source]}</span>
+            {' '}{current.kind === 'exam' && current.exam_title ? `${current.exam_title} · ` : `${current.subject_name} · `}
+            {current.topic_title}
             {' · '}{formatFaNumber(current.wrong_count)} بار اشتباه کرده‌ای
             {' · '}مانده: {formatFaNumber(queue.length)} سؤال
           </small>
@@ -191,6 +209,12 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
             })}
           </div>
           {feedback && <div className="form-alert info-alert" role="status">{feedback}</div>}
+          {choice !== null && solution && (
+            <div className="solution-box">
+              <h5>روش حل تشریحی</h5>
+              <p><MathText text={solution} /></p>
+            </div>
+          )}
           {choice !== null && (
             <button type="button" className="button primary-button one-more-button" onClick={next}>
               {queue.length > 1 ? 'اشتباه بعدی' : 'تمامش کن'}
