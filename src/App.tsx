@@ -15,11 +15,11 @@ import { tehranDate } from './lib/dates';
 import type { TabId } from './lib/types';
 
 const navigation: { id: TabId; label: string; icon: 'home' | 'target' | 'book' | 'trophy' | 'user' }[] = [
+  { id: 'home', label: 'خانه', icon: 'home' },
+  { id: 'path', label: 'مسیر', icon: 'book' },
   { id: 'exams', label: 'آزمونک‌ها', icon: 'target' },
   { id: 'leaderboard', label: 'چند چند', icon: 'trophy' },
   { id: 'account', label: 'مدیریت حساب', icon: 'user' },
-  { id: 'home', label: 'خانه', icon: 'home' },
-  { id: 'path', label: 'مسیر', icon: 'book' },
 ];
 
 function ConfigurationScreen() {
