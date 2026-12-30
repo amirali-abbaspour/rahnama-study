@@ -725,3 +725,57 @@ code { border-radius: 5px; padding: 2px 5px; background: var(--surface-soft); di
   .certificate-frame h2 { font-size: 24px; }
   .certificate-name { font-size: 21px; }
 }
+
+/* Structured exams + importer + math */
+.math-text { overflow-wrap: anywhere; }
+.math-inline { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: 2px 1px; }
+.math-display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 6px 0; }
+.math-text .katex { font-size: 1.08em; }
+.structured-exam { display: grid; gap: 14px; }
+.structured-intro { display: grid; gap: 12px; justify-items: start; }
+.structured-intro p { margin: 0; color: var(--muted); font-size: 13px; line-height: 2; }
+.exam-meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.exam-meta-pills span, .exam-chip { border: 1px solid var(--line); background: var(--surface-soft); border-radius: 999px; padding: 5px 12px; font-size: 11px; font-weight: 700; }
+.structured-runner, .structured-result, .structured-solutions { display: grid; gap: 14px; }
+.structured-result h4, .structured-result h5 { margin: 0; }
+.structured-result p { margin: 0; color: var(--muted); font-size: 13px; line-height: 2; }
+.structured-result .button { justify-self: start; }
+.structured-final-score { font-size: 15px !important; color: var(--text) !important; }
+.structured-final-score strong { font-size: 26px; color: var(--primary); }
+.structured-runner-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; font-size: 12px; font-weight: 800; }
+.structured-runner-head .text-button { margin-inline-start: auto; }
+.exam-timer { margin-inline-start: auto; background: var(--red-soft); color: var(--red); border: 1px solid var(--red); border-radius: 11px; padding: 6px 13px; font-variant-numeric: tabular-nums; }
+.exam-timer.is-low { background: var(--red); color: #fff; }
+.exam-progress { height: 7px; background: var(--surface-tint); border-radius: 10px; overflow: hidden; }
+.exam-progress > span { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), #22d3ee); transition: width .2s; }
+.question-option.is-selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.question-option .math-text { flex: 1; min-width: 0; }
+.structured-runner-actions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.exam-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.exam-stats > div { background: var(--surface-soft); border: 1px solid var(--line); border-radius: 14px; padding: 13px; text-align: center; display: grid; gap: 2px; }
+.exam-stats b { font-size: 22px; }
+.exam-stats span { color: var(--muted); font-size: 11px; }
+.exam-topic-report { display: grid; gap: 10px; }
+.exam-topic-row { display: grid; gap: 6px; }
+.exam-topic-row > div:first-child { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
+.exam-topic-row span { color: var(--muted); }
+.exam-topic-bar { height: 8px; border-radius: 8px; background: var(--surface-tint); overflow: hidden; }
+.exam-topic-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), #22d3ee); }
+.solution-status { border-radius: 999px; padding: 3px 11px; font-size: 11px; font-weight: 800; }
+.solution-status.is-good { background: var(--green-soft); color: var(--green); }
+.solution-status.is-fixed { background: var(--primary-soft); color: var(--primary); }
+.solution-status.is-blank { background: var(--yellow-soft); color: #8a6414; }
+.solution-status.is-bad { background: var(--red-soft); color: var(--red); }
+.solution-box { background: var(--surface-soft); border: 1px solid var(--line); border-radius: 15px; padding: 16px; display: grid; gap: 8px; }
+.solution-box h5 { margin: 0; color: var(--yellow); }
+.solution-box p { margin: 0; line-height: 2.1; font-size: 13px; }
+.solution-mark { color: var(--green); font-weight: 900; }
+.import-preview { display: grid; gap: 10px; border: 1px dashed var(--line); border-radius: 14px; padding: 15px; font-size: 12px; }
+.import-preview p { margin: 0; }
+.import-preview-question { display: grid; gap: 3px; background: var(--surface-soft); border-radius: 11px; padding: 11px 13px; line-height: 1.9; }
+.import-preview-question small { color: var(--muted); }
+.import-settings { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 760px) {
+  .import-settings { grid-template-columns: 1fr 1fr; }
+  .structured-runner-actions .button { flex: 1; }
+}

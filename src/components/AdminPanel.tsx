@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase';
 import { formatFaNumber } from '../lib/dates';
 import type { Challenge, Chapter, Exam, Question, RecommendedTask, Subject, Topic } from '../lib/types';
 import Icon from './Icon';
+import MathText from './MathText';
+import { parseExamFile, TEXT_TEMPLATE_SAMPLE, type ExamParseResult } from '../lib/examImport';
 
 interface AdminPanelProps {
   user: User;
@@ -114,6 +116,32 @@ function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) 
   const [isActive, setIsActive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [questionCounts, setQuestionCounts] = useState<Record<string, number>>({});
+
+  const loadCounts = useCallback(async () => {
+    if (!supabase) return;
+    const { data } = await supabase.from('exam_questions').select('exam_id');
+    const counts: Record<string, number> = {};
+    ((data ?? []) as Array<{ exam_id: string }>).forEach((row) => {
+      counts[row.exam_id] = (counts[row.exam_id] ?? 0) + 1;
+    });
+    setQuestionCounts(counts);
+  }, []);
+
+  useEffect(() => { void loadCounts(); }, [loadCounts, exams.length]);
+
+  const resetAttempts = async (exam: Exam) => {
+    if (!supabase) return;
+    if (!window.confirm(`تلاش‌های همهٔ کاربران در «${exam.title}» بازنشانی شود؟ امتیازهای گرفته‌شده برگردانده نمی‌شوند.`)) return;
+    const sessionResult = await supabase.from('exam_sessions').delete().eq('exam_id', exam.id);
+    const attemptResult = await supabase.from('exam_attempts').delete().eq('exam_id', exam.id);
+    if (sessionResult.error || attemptResult.error) {
+      setError('بازنشانی تلاش‌ها انجام نشد. دوباره امتحان کن.');
+      return;
+    }
+    setMessage('تلاش‌های این آزمونک بازنشانی شد.');
+    onChanged();
+  };
 
   const resetForm = () => {
     setEditingId(null);
@@ -128,7 +156,7 @@ function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) 
     setEditingId(exam.id);
     setTitle(exam.title);
     setDescription(exam.description ?? '');
-    setHtml(exam.html_content);
+    setHtml(exam.html_content ?? '');
     setMaxPoints(String(exam.max_points));
     setIsActive(exam.is_active);
   };
@@ -181,8 +209,13 @@ function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) 
 
   return (
     <div className="admin-section">
+      <StructuredExamImporter
+        user={user}
+        onImported={() => { void load(); void loadCounts(); onChanged(); }}
+      />
       <form className="surface-card admin-form" onSubmit={save}>
-        <h3>{editingId ? 'ویرایش آزمونک' : 'آزمونک تازه'}</h3>
+        <h3>{editingId ? 'ویرایش آزمونک تمرینی' : 'آزمونک تمرینی تازه (فایل HTML)'}</h3>
+        <p className="soft-note">آزمونک HTML برای تمرین است و نمره را خود فایل می‌فرستد؛ برای نمره‌دهی امن سمت سرور از واردکنندهٔ بالا استفاده کن.</p>
         <label className="field-label">عنوان<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} /></label>
         <label className="field-label">توضیح (اختیاری)<input value={description} onChange={(e) => setDescription(e.target.value)} /></label>
         <label className="field-label">
@@ -223,12 +256,24 @@ function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) 
                 <li key={exam.id} className="admin-row">
                   <div className="admin-row-copy">
                     <strong>{exam.title}</strong>
-                    <small>{exam.is_active ? 'فعال' : 'غیرفعال'} · سقف {formatFaNumber(exam.max_points)} امتیاز</small>
+                    <small>
+                      {exam.kind === 'structured' ? 'ساخت‌یافته' : 'تمرینی HTML'}
+                      {exam.kind === 'structured' && questionCounts[exam.id] !== undefined
+                        ? ` · ${formatFaNumber(questionCounts[exam.id])} سؤال` : ''}
+                      {' · '}{exam.is_active ? 'فعال' : 'غیرفعال'} · سقف {formatFaNumber(exam.max_points)} امتیاز
+                    </small>
                   </div>
                   <button type="button" className="text-button" onClick={() => void toggleActive(exam)}>
                     {exam.is_active ? 'غیرفعال کن' : 'فعال کن'}
                   </button>
-                  <button type="button" className="text-button" onClick={() => startEdit(exam)}>ویرایش</button>
+                  {exam.kind === 'html' && (
+                    <button type="button" className="text-button" onClick={() => startEdit(exam)}>ویرایش</button>
+                  )}
+                  {exam.kind === 'structured' && (
+                    <button type="button" className="text-button" onClick={() => void resetAttempts(exam)}>
+                      بازنشانی تلاش‌ها
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="text-button danger-text"
@@ -240,6 +285,228 @@ function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) 
               ))}
             </ul>
           )}
+      </div>
+    </div>
+  );
+}
+
+function StructuredExamImporter({ user, onImported }: { user: User; onImported: () => void }) {
+  const [source, setSource] = useState('');
+  const [parsed, setParsed] = useState<ExamParseResult | null>(null);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [duration, setDuration] = useState('60');
+  const [correctPoints, setCorrectPoints] = useState('3');
+  const [wrongPoints, setWrongPoints] = useState('-1');
+  const [remedial, setRemedial] = useState(true);
+  const [remedialSeconds, setRemedialSeconds] = useState('120');
+  const [isActive, setIsActive] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  const analyze = (text: string) => {
+    const result = parseExamFile(text);
+    setParsed(result);
+    if (result.title) setTitle(result.title);
+    setError('');
+    setMessage('');
+  };
+
+  const readFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    setSource(text);
+    analyze(text);
+    if (!title && !parseExamFile(text).title) {
+      setTitle(file.name.replace(/\.(html?|txt)$/i, ''));
+    }
+  };
+
+  const downloadSample = () => {
+    const blob = new Blob([TEXT_TEMPLATE_SAMPLE], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'rahnama-exam-template.txt';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importExam = async () => {
+    if (!supabase || !parsed || parsed.questions.length === 0 || parsed.errors.length > 0) return;
+    const durationValue = Number(duration);
+    const correctValue = Number(correctPoints);
+    const wrongValue = Number(wrongPoints);
+    const remedialSecondsValue = Number(remedialSeconds);
+    if (!title.trim()
+      || !Number.isInteger(durationValue) || durationValue < 1 || durationValue > 600
+      || !Number.isInteger(correctValue) || correctValue < 1 || correctValue > 100
+      || !Number.isInteger(wrongValue) || wrongValue < -100 || wrongValue > 0
+      || !Number.isInteger(remedialSecondsValue) || remedialSecondsValue < 10 || remedialSecondsValue > 3600) {
+      setError('عنوان و تنظیم‌های آزمونک را درست وارد کن.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setMessage('');
+    const { data: examRow, error: examError } = await supabase
+      .from('exams')
+      .insert({
+        title: title.trim(),
+        description: description.trim() || null,
+        html_content: null,
+        kind: 'structured',
+        duration_minutes: durationValue,
+        correct_points: correctValue,
+        wrong_points: wrongValue,
+        remedial,
+        remedial_seconds_per_question: remedialSecondsValue,
+        max_points: parsed.questions.length * correctValue,
+        is_active: isActive,
+        created_by: user.id,
+      })
+      .select('id')
+      .single();
+    if (examError || !examRow) {
+      setBusy(false);
+      setError('ساخت آزمونک انجام نشد. دوباره امتحان کن.');
+      return;
+    }
+    const rows = parsed.questions.map((question, index) => ({
+      exam_id: examRow.id,
+      position: index + 1,
+      topic: question.topic || null,
+      level: question.level || null,
+      statement: question.statement,
+      options: question.options,
+      correct_index: question.correctIndex,
+      solution: question.solution || null,
+    }));
+    let failed = false;
+    for (let start = 0; start < rows.length; start += 100) {
+      const { error: insertError } = await supabase
+        .from('exam_questions')
+        .insert(rows.slice(start, start + 100));
+      if (insertError) { failed = true; break; }
+    }
+    if (failed) {
+      await supabase.from('exams').delete().eq('id', examRow.id);
+      setBusy(false);
+      setError('ذخیرهٔ سؤال‌ها انجام نشد و آزمونک ساخته نشد. دوباره امتحان کن.');
+      return;
+    }
+    setBusy(false);
+    setMessage(`آزمونک «${title.trim()}» با ${formatFaNumber(rows.length)} سؤال وارد شد${isActive ? ' و فعال است' : ''}.`);
+    setSource('');
+    setParsed(null);
+    setTitle('');
+    setDescription('');
+    setIsActive(false);
+    onImported();
+  };
+
+  const topics = parsed
+    ? Array.from(new Set(parsed.questions.map((question) => question.topic).filter(Boolean)))
+    : [];
+
+  return (
+    <div className="surface-card admin-form">
+      <h3>وارد کردن آزمونک ساخت‌یافته</h3>
+      <p className="soft-note">
+        فایل HTML آزمونک (همانی که فهرست QUESTIONS دارد) یا فایل متنی با قالب زیر را بارگذاری کن.
+        سؤال‌ها و پاسخ‌ها خودکار خوانده می‌شوند، فرمول‌های لاتکس دست‌نخورده می‌مانند و نمره‌دهی سمت سرور انجام می‌شود؛
+        پاسخ درست هیچ‌وقت به مرورگر کاربر نمی‌رسد.
+      </p>
+      <label className="field-label">
+        فایل آزمونک (.html یا .txt)
+        <input type="file" accept=".html,.htm,.txt,text/html,text/plain" onChange={(e) => void readFile(e)} />
+      </label>
+      <label className="field-label">
+        یا متن فایل را اینجا بچسبان
+        <textarea
+          value={source}
+          onChange={(e) => { setSource(e.target.value); setParsed(null); }}
+          rows={5}
+          dir="auto"
+          className="code-input"
+        />
+      </label>
+      <div className="admin-form-actions">
+        <button type="button" className="button secondary-button" disabled={!source.trim()} onClick={() => analyze(source)}>
+          بررسی فایل
+        </button>
+        <button type="button" className="text-button" onClick={downloadSample}>
+          دانلود قالب متنی نمونه
+        </button>
+      </div>
+      <details className="protocol-note">
+        <summary>قالب فایل متنی چطور است؟</summary>
+        <p>
+          هر سؤال یک بلوک است و بلوک‌ها با سه خط تیره جدا می‌شوند. فرمول‌ها را با لاتکس بنویس،
+          مثل <code dir="ltr">\(\int x\,dx\)</code>. پاسخ می‌تواند الف، ب، ج، د یا عدد ۱ تا ۴ باشد.
+        </p>
+        <pre>{TEXT_TEMPLATE_SAMPLE}</pre>
+      </details>
+
+      {parsed && (
+        <div className="import-preview">
+          <p>
+            قالب شناسایی‌شده: {parsed.format === 'html' ? 'فایل HTML' : 'فایل متنی'}
+            {' · '}{formatFaNumber(parsed.questions.length)} سؤال سالم
+            {topics.length > 0 && ` · مباحث: ${topics.join('، ')}`}
+          </p>
+          {parsed.errors.length > 0 && (
+            <div className="form-alert error-alert" role="alert">
+              {parsed.errors.slice(0, 10).map((item) => <div key={item}>{item}</div>)}
+              {parsed.errors.length > 10 && <div>و {formatFaNumber(parsed.errors.length - 10)} خطای دیگر…</div>}
+              <div>تا وقتی خطاها برطرف نشوند، وارد کردن ممکن نیست.</div>
+            </div>
+          )}
+          {parsed.questions.slice(0, 3).map((question, index) => (
+            <div className="import-preview-question" key={index}>
+              <strong>{formatFaNumber(index + 1)}.</strong>{' '}
+              <MathText text={question.statement} />
+              <small>
+                پاسخ درست: {['الف', 'ب', 'ج', 'د'][question.correctIndex]}
+                {question.topic && ` · ${question.topic}`}
+                {question.solution ? ' · راه‌حل دارد' : ' · بدون راه‌حل'}
+              </small>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <label className="field-label">عنوان آزمونک<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} /></label>
+      <label className="field-label">توضیح (اختیاری)<input value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+      <div className="admin-form-row import-settings">
+        <label className="field-label">زمان مرحلهٔ اصلی (دقیقه)<input type="number" min={1} max={600} value={duration} onChange={(e) => setDuration(e.target.value)} /></label>
+        <label className="field-label">امتیاز پاسخ صحیح<input type="number" min={1} max={100} value={correctPoints} onChange={(e) => setCorrectPoints(e.target.value)} /></label>
+        <label className="field-label">امتیاز پاسخ غلط<input type="number" min={-100} max={0} value={wrongPoints} onChange={(e) => setWrongPoints(e.target.value)} /></label>
+        <label className="field-label">زمان اصلاح هر سؤال (ثانیه)<input type="number" min={10} max={3600} value={remedialSeconds} onChange={(e) => setRemedialSeconds(e.target.value)} /></label>
+      </div>
+      <div className="admin-form-row">
+        <label className="admin-check">
+          <input type="checkbox" checked={remedial} onChange={(e) => setRemedial(e.target.checked)} />
+          مرحلهٔ اصلاحی داشته باشد
+        </label>
+        <label className="admin-check">
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+          فعال باشد و کاربران ببینند
+        </label>
+      </div>
+      {message && <div className="form-alert success-alert" role="status">{message}</div>}
+      {error && <div className="form-alert error-alert" role="alert">{error}</div>}
+      <div className="admin-form-actions">
+        <button
+          type="button"
+          className="button primary-button"
+          disabled={busy || !parsed || parsed.questions.length === 0 || parsed.errors.length > 0}
+          onClick={() => void importExam()}
+        >
+          {busy ? 'در حال وارد کردن…' : 'وارد کردن آزمونک'}
+        </button>
       </div>
     </div>
   );
@@ -436,7 +703,6 @@ function AdminChallenges({ user, onChanged }: { user: User; onChanged: () => voi
   const [isActive, setIsActive] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-
   const resetForm = () => {
     setEditingId(null);
     setTitle('');
@@ -540,7 +806,6 @@ function AdminRecommended({ user, onChanged }: { user: User; onChanged: () => vo
   const [isActive, setIsActive] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-
   const resetForm = () => {
     setEditingId(null);
     setTitle('');

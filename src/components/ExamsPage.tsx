@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { formatFaNumber } from '../lib/dates';
-import type { Chapter, Exam, ExamAttempt, RandomQuestion, Subject, Topic } from '../lib/types';
+import type { Chapter, Exam, ExamAttempt, ExamSessionSummary, RandomQuestion, Subject, Topic } from '../lib/types';
 import Icon from './Icon';
+import MathText from './MathText';
+import StructuredExam from './StructuredExam';
 
 export type ExamsSubsection = 'exam' | 'onebyone';
 
@@ -69,6 +71,7 @@ export default function ExamsPage({
 function ExamList({ user, onPointsChanged }: { user: User; onPointsChanged: () => void }) {
   const [exams, setExams] = useState<Exam[]>([]);
   const [attempts, setAttempts] = useState<ExamAttempt[]>([]);
+  const [sessions, setSessions] = useState<ExamSessionSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [openExamId, setOpenExamId] = useState<string | null>(null);
@@ -80,9 +83,10 @@ function ExamList({ user, onPointsChanged }: { user: User; onPointsChanged: () =
     if (!supabase) return;
     setLoading(true);
     setError('');
-    const [examResult, attemptResult] = await Promise.all([
+    const [examResult, attemptResult, sessionResult] = await Promise.all([
       supabase.from('exams').select('*').eq('is_active', true).order('created_at', { ascending: false }),
       supabase.from('exam_attempts').select('*').eq('user_id', user.id),
+      supabase.from('exam_sessions').select('exam_id, phase, final_score, points_awarded').eq('user_id', user.id),
     ]);
     setLoading(false);
     if (examResult.error) {
@@ -91,6 +95,7 @@ function ExamList({ user, onPointsChanged }: { user: User; onPointsChanged: () =
     }
     setExams((examResult.data ?? []) as Exam[]);
     setAttempts((attemptResult.data ?? []) as ExamAttempt[]);
+    setSessions((sessionResult.data ?? []) as ExamSessionSummary[]);
   }, [user.id]);
 
   useEffect(() => {
@@ -102,9 +107,13 @@ function ExamList({ user, onPointsChanged }: { user: User; onPointsChanged: () =
     () => new Map(attempts.map((attempt) => [attempt.exam_id, attempt])),
     [attempts],
   );
+  const sessionByExam = useMemo(
+    () => new Map(sessions.map((session) => [session.exam_id, session])),
+    [sessions],
+  );
 
   useEffect(() => {
-    if (!openExam) return;
+    if (!openExam || openExam.kind !== 'html') return;
     const onMessage = async (event: MessageEvent) => {
       if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) return;
       const data = event.data as { type?: unknown; score?: unknown } | null;
@@ -151,6 +160,10 @@ function ExamList({ user, onPointsChanged }: { user: User; onPointsChanged: () =
         <div className="exam-list">
           {exams.map((exam) => {
             const attempt = attemptByExam.get(exam.id);
+            const session = sessionByExam.get(exam.id);
+            const structured = exam.kind === 'structured';
+            const started = structured ? Boolean(session) : Boolean(attempt);
+            const finished = structured ? session?.phase === 'finished' : Boolean(attempt);
             const isOpen = openExamId === exam.id;
             return (
               <article className="surface-card exam-card" key={exam.id}>
@@ -159,13 +172,18 @@ function ExamList({ user, onPointsChanged }: { user: User; onPointsChanged: () =
                     <h3>{exam.title}</h3>
                     {exam.description && <p>{exam.description}</p>}
                     <small>
-                      سقف امتیاز: {formatFaNumber(exam.max_points)}
-                      {attempt
-                        ? ` · بهترین نمرهٔ تو: ${formatFaNumber(attempt.score)} از ${formatFaNumber(exam.max_points)}`
-                        : ' · هنوز شرکت نکرده‌ای'}
+                      {structured ? 'آزمونک ساخت‌یافته · نمره‌دهی سمت سرور' : 'آزمونک تمرینی'}
+                      {' · '}سقف امتیاز: {formatFaNumber(exam.max_points)}
+                      {structured && session?.phase === 'finished'
+                        ? ` · نمرهٔ نهایی تو: ${formatFaNumber(session.final_score ?? 0)} از ${formatFaNumber(exam.max_points)}`
+                        : structured && session
+                          ? ' · آزمونک تو در جریان است'
+                          : !structured && attempt
+                            ? ` · بهترین نمرهٔ تو: ${formatFaNumber(attempt.score)} از ${formatFaNumber(exam.max_points)}`
+                            : ' · هنوز شرکت نکرده‌ای'}
                     </small>
                   </div>
-                  {!attempt && <span className="new-exam-badge">جدید</span>}
+                  {!started && <span className="new-exam-badge">جدید</span>}
                   <button
                     type="button"
                     className="button primary-button"
@@ -174,16 +192,25 @@ function ExamList({ user, onPointsChanged }: { user: User; onPointsChanged: () =
                       setOpenExamId(isOpen ? null : exam.id);
                     }}
                   >
-                    {isOpen ? 'بستن آزمونک' : attempt ? 'تلاش دوباره' : 'شروع آزمونک'}
+                    {isOpen ? 'بستن آزمونک' : finished ? (structured ? 'مشاهدهٔ کارنامه' : 'تلاش دوباره') : started ? 'ادامهٔ آزمونک' : 'شروع آزمونک'}
                   </button>
                 </div>
-                {isOpen && (
+                {isOpen && structured && (
+                  <div className="exam-runner">
+                    <StructuredExam
+                      exam={exam}
+                      onPointsChanged={onPointsChanged}
+                      onFinished={() => void load()}
+                    />
+                  </div>
+                )}
+                {isOpen && !structured && (
                   <div className="exam-runner">
                     <iframe
                       ref={iframeRef}
                       title={exam.title}
                       sandbox="allow-scripts"
-                      srcDoc={exam.html_content}
+                      srcDoc={exam.html_content ?? ''}
                       className="exam-frame"
                     />
                     {result && <div className="form-alert success-alert" role="status">{result}</div>}
@@ -330,7 +357,7 @@ function OneByOne({ subjects, chapters, topics, selectedTopicId, onPointsChanged
         </div>
       ) : question ? (
         <div className="question-box">
-          <p className="question-statement">{question.statement}</p>
+          <p className="question-statement"><MathText text={question.statement} /></p>
           <div className="question-options">
             {question.options.map((option, index) => {
               let className = 'question-option';
@@ -347,7 +374,7 @@ function OneByOne({ subjects, chapters, topics, selectedTopicId, onPointsChanged
                   onClick={() => void answer(index)}
                 >
                   <span className="option-letter">{['الف', 'ب', 'ج', 'د'][index]}</span>
-                  {option}
+                  <MathText text={option} />
                 </button>
               );
             })}

@@ -111,7 +111,13 @@ export interface Exam {
   id: string;
   title: string;
   description: string | null;
-  html_content: string;
+  html_content: string | null;
+  kind: 'html' | 'structured';
+  duration_minutes: number;
+  correct_points: number;
+  wrong_points: number;
+  remedial: boolean;
+  remedial_seconds_per_question: number;
   max_points: number;
   is_active: boolean;
   created_by: string | null;
@@ -185,4 +191,70 @@ export interface LeaderboardPeriodEntry {
   avatar_id: string | null;
   points: number;
   medal_count: number;
+}
+
+// Structured (server-graded) exams
+export interface StructuredQuestion {
+  position: number;
+  topic: string | null;
+  level: string | null;
+  statement: string;
+  options: string[];
+}
+
+export interface ExamTopicStat {
+  topic: string;
+  total: number;
+  correct: number;
+}
+
+export interface StartExamResult {
+  exam_id: string;
+  title: string;
+  phase: 'main' | 'remedial' | 'finished';
+  finished: boolean;
+  question_count: number;
+  duration_minutes: number;
+  correct_points: number;
+  wrong_points: number;
+  remedial: boolean;
+  remedial_seconds_per_question: number;
+  max_points: number;
+  main_deadline: string | null;
+  remedial_deadline: string | null;
+  main_score: number | null;
+  final_score: number | null;
+  points_awarded: number;
+  remedial_positions: number[];
+  questions: StructuredQuestion[];
+}
+
+export interface SubmitExamResult {
+  phase: 'remedial' | 'finished';
+  score: number;
+  correct: number;
+  wrong: number;
+  blank: number;
+  wrong_positions: number[];
+  topic_stats: ExamTopicStat[];
+  main_score: number | null;
+  remedial_positions?: number[];
+  remedial_deadline?: string;
+  final_score?: number;
+  points_awarded?: number;
+  total_points_awarded?: number;
+}
+
+export interface ExamSolution extends StructuredQuestion {
+  correct_index: number;
+  solution: string | null;
+  main_answer: number | null;
+  final_answer: number | null;
+}
+
+export interface ExamSessionSummary {
+  exam_id: string;
+  phase: 'main' | 'remedial' | 'finished';
+  final_score: number | null;
+  points_awarded: number;
 }
