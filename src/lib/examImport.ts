@@ -129,7 +129,7 @@ function parseHtmlExam(source: string): ExamParseResult | null {
   const arrayStart = source.indexOf('[', match.index);
   const literal = extractArrayLiteral(source, arrayStart);
   if (!literal) {
-    return { title: '', format: 'html', questions: [], errors: ['فهرست سؤال‌ها در فایل کامل خوانده نشد.'] };
+    return { title: '', format: 'html', questions: [], errors: ['فهرست سؤال‌ها در پرونده کامل خوانده نشد.'] };
   }
   let data: unknown;
   try {
@@ -137,7 +137,7 @@ function parseHtmlExam(source: string): ExamParseResult | null {
   } catch {
     return {
       title: '', format: 'html', questions: [],
-      errors: ['سؤال‌های داخل فایل قالب JSON معتبر ندارند؛ فایل را بررسی کن.'],
+      errors: ['سؤال‌های داخل پرونده قالب JSON معتبر ندارند؛ پرونده را بررسی کن.'],
     };
   }
   if (!Array.isArray(data)) {

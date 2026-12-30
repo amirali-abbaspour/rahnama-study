@@ -47,7 +47,7 @@ export default function AdminPanel({ user, subjects, chapters, topics, onBack, o
           ['codes', 'کد مباحث'],
           ['challenges', 'چالش‌ها'],
           ['recommended', 'برنامه‌های پیشنهادی'],
-          ['medals', 'مدال‌ها'],
+          ['medals', 'نشان‌ها'],
         ] as Array<[AdminSection, string]>).map(([id, label]) => (
           <button
             key={id}
@@ -251,12 +251,12 @@ function AdminExams({ user, subjects, chapters, topics, onChanged }: {
         onImported={() => { void load(); void loadCounts(); onChanged(); }}
       />
       <form className="surface-card admin-form" onSubmit={save}>
-        <h3>{editingId ? 'ویرایش آزمونک تمرینی' : 'آزمونک تمرینی تازه (فایل HTML)'}</h3>
-        <p className="soft-note">آزمونک HTML برای تمرین است و نمره را خود فایل می‌فرستد؛ برای نمره‌دهی امن سمت سرور از واردکنندهٔ بالا استفاده کن.</p>
+        <h3>{editingId ? 'ویرایش آزمونک تمرینی' : 'آزمونک تمرینی تازه (پرونده HTML)'}</h3>
+        <p className="soft-note">آزمونک HTML برای تمرین است و نمره را خود پرونده می‌فرستد؛ برای نمره‌دهی امن سمت سرور از واردکنندهٔ بالا استفاده کن.</p>
         <label className="field-label">عنوان<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} /></label>
         <label className="field-label">توضیح (اختیاری)<input value={description} onChange={(e) => setDescription(e.target.value)} /></label>
         <label className="field-label">
-          فایل آزمونک
+          پرونده آزمونک
           <input type="file" accept=".html,.htm,text/html" onChange={(e) => void readFile(e)} />
         </label>
         <label className="field-label">
@@ -272,7 +272,7 @@ function AdminExams({ user, subjects, chapters, topics, onChanged }: {
         </div>
         <details className="protocol-note">
           <summary>آزمونک چطور نمره را به رهنما می‌فرستد؟</summary>
-          <p>در پایان آزمونک، این کد را در فایلت بگذار و عدد نمره را جایگزین کن. نمره نباید از سقف امتیاز بیشتر باشد.</p>
+          <p>در پایان آزمونک، این کد را در پرونده‌ات بگذار و عدد نمره را جایگزین کن. نمره نباید از سقف امتیاز بیشتر باشد.</p>
           <pre dir="ltr">{EXAM_PROTOCOL}</pre>
         </details>
         {message && <div className="form-alert success-alert" role="status">{message}</div>}
@@ -508,17 +508,17 @@ function StructuredExamImporter({ user, topics, onImported }: {
     <div className="surface-card admin-form">
       <h3>وارد کردن آزمونک ساخت‌یافته</h3>
       <p className="soft-note">
-        فایل HTML آزمونک (همانی که فهرست QUESTIONS دارد) یا فایل متنی با قالب زیر را بارگذاری کن.
+        پرونده HTML آزمونک (همانی که فهرست QUESTIONS دارد) یا پرونده متنی با قالب زیر را بارگذاری کن.
         سؤال‌ها و پاسخ‌ها خودکار خوانده می‌شوند و فرمول‌های لاتکس دست‌نخورده می‌مانند.
-        برای هر سؤال کد پنج‌رقمی مبحث را در فایل بگذار (در HTML فیلد code و در فایل متنی «کد مبحث») تا سؤال با همان کد به مبحث بانک سؤال وصل شود؛
+        برای هر سؤال کد پنج‌رقمی مبحث را در پرونده بگذار (در HTML فیلد code و در پرونده متنی «کد مبحث») تا سؤال با همان کد به مبحث بانک سؤال وصل شود؛
         فهرست کدها در بخش «کد مباحث» همین پنل است.
       </p>
       <label className="field-label">
-        فایل آزمونک (.html یا .txt)
+        پرونده آزمونک (.html یا .txt)
         <input type="file" accept=".html,.htm,.txt,text/html,text/plain" onChange={(e) => void readFile(e)} />
       </label>
       <label className="field-label">
-        یا متن فایل را اینجا بچسبان
+        یا متن پرونده را اینجا بچسبان
         <textarea
           value={source}
           onChange={(e) => { setSource(e.target.value); setParsed(null); }}
@@ -529,14 +529,14 @@ function StructuredExamImporter({ user, topics, onImported }: {
       </label>
       <div className="admin-form-actions">
         <button type="button" className="button secondary-button" disabled={!source.trim()} onClick={() => analyze(source)}>
-          بررسی فایل
+          بررسی پرونده
         </button>
         <button type="button" className="text-button" onClick={downloadSample}>
           دانلود قالب متنی نمونه
         </button>
       </div>
       <details className="protocol-note">
-        <summary>قالب فایل متنی چطور است؟</summary>
+        <summary>قالب پرونده متنی چطور است؟</summary>
         <p>
           هر سؤال یک بلوک است و بلوک‌ها با سه خط تیره جدا می‌شوند. خط «کد مبحث» کد پنج‌رقمی مبحث در بانک سؤال است.
           فرمول‌ها را با لاتکس بنویس،
@@ -548,7 +548,7 @@ function StructuredExamImporter({ user, topics, onImported }: {
       {parsed && (
         <div className="import-preview">
           <p>
-            قالب شناسایی‌شده: {parsed.format === 'html' ? 'فایل HTML' : 'فایل متنی'}
+            قالب شناسایی‌شده: {parsed.format === 'html' ? 'پرونده HTML' : 'پرونده متنی'}
             {' · '}{formatFaNumber(parsed.questions.length)} سؤال سالم
             {mappedTopics.length > 0 && ` · مباحث بانک سؤال: ${mappedTopics.map((topic) => `${topic.title} (${formatFaNumber(topic.code ?? 0)})`).join('، ')}`}
           </p>
@@ -657,7 +657,7 @@ function AdminTopicCodes({ subjects, chapters, topics }: {
       await navigator.clipboard.writeText(text);
       setMessage(done);
     } catch {
-      setMessage('کپی انجام نشد؛ کد را دستی بردار.');
+      setMessage('رونوشت انجام نشد؛ کد را دستی بردار.');
     }
   };
 
@@ -666,7 +666,7 @@ function AdminTopicCodes({ subjects, chapters, topics }: {
       <h3>کد مباحث</h3>
       <p className="soft-note">
         هر مبحث یک کد پنج‌رقمی ثابت دارد که از ۱۰۰۰۰ شروع شده و برای مباحث تازه یکی‌یکی جلو می‌رود.
-        در فایل آزمونک برای هر سؤال همین کد را بگذار (در HTML فیلد code و در فایل متنی «کد مبحث») تا سایت سؤال را با کد به مبحث درست وصل کند، نه با عنوان نوشته‌شده.
+        در پرونده آزمونک برای هر سؤال همین کد را بگذار (در HTML فیلد code و در پرونده متنی «کد مبحث») تا سایت سؤال را با کد به مبحث درست وصل کند، نه با عنوان نوشته‌شده.
       </p>
       <div className="admin-form-row">
         <label className="field-label">
@@ -679,10 +679,10 @@ function AdminTopicCodes({ subjects, chapters, topics }: {
             className="button secondary-button"
             onClick={() => void copyText(
               rows.map(({ topic, chapter, subject }) => `${topic.code ?? ''}\t${subject?.name ?? ''}\t${chapter?.title ?? ''}\t${topic.title}`).join('\n'),
-              'فهرست همهٔ کدها کپی شد.',
+              'از فهرست همهٔ کدها رونوشت گرفته شد.',
             )}
           >
-            کپی همهٔ کدها
+            رونوشت همهٔ کدها
           </button>
         </div>
       </div>
@@ -704,9 +704,9 @@ function AdminTopicCodes({ subjects, chapters, topics }: {
                 type="button"
                 className="text-button"
                 disabled={topic.code == null}
-                onClick={() => void copyText(String(topic.code), `کد ${formatFaNumber(topic.code ?? 0)} کپی شد.`)}
+                onClick={() => void copyText(String(topic.code), `کد ${formatFaNumber(topic.code ?? 0)} رونوشت گرفته شد.`)}
               >
-                کپی کد
+                رونوشت کد
               </button>
             </li>
           ))}
@@ -1113,36 +1113,35 @@ function AdminMedals() {
     const { data, error: rpcError } = await supabase.rpc('finalize_medals');
     setBusy(false);
     if (rpcError) {
-      setError('قطعی‌کردن مدال‌ها انجام نشد. دوباره امتحان کن.');
+      setError('قطعی‌کردن نشان‌ها انجام نشد. دوباره امتحان کن.');
       return;
     }
     const awarded = (data as { awarded?: number } | null)?.awarded ?? 0;
     setMessage(
       awarded > 0
-        ? `${formatFaNumber(awarded)} مدال تازه ثبت شد.`
-        : 'مدال تازه‌ای برای ثبت نبود؛ همهٔ دوره‌های کامل‌شده قبلاً قطعی شده‌اند.',
+        ? `${formatFaNumber(awarded)} نشان تازه ثبت شد.`
+        : 'نشان تازه‌ای برای ثبت نبود؛ همهٔ دوره‌های کامل‌شده قبلاً قطعی شده‌اند.',
     );
   };
 
   return (
     <div className="surface-card admin-form">
-      <h3>قطعی‌کردن مدال‌ها</h3>
+      <h3>قطعی‌کردن نشان‌ها</h3>
       <p>
-        مدال روزانهٔ مصطفی برای دیروز، مدال هفتگی میرزاخانی برای هفتهٔ گذشته و مدال‌های کل
-        (فیلدز، نوبل و آبل) با این دکمه بررسی و ثبت می‌شوند. این کار خودکار هم هنگام باز شدن
-        چند چند و مدیریت حساب انجام می‌شود و تکرارش مدال تکراری نمی‌سازد.
+        نشان روزانهٔ مصطفی برای دیروز، نشان هفتگی میرزاخانی برای هفتهٔ گذشته و نشان‌های کل
+        (فیلدز و نوبل) با این دکمه بررسی و ثبت می‌شوند. این کار خودکار هم هنگام باز شدن
+        چند چند و مدیریت حساب انجام می‌شود و تکرارش نشان تکراری نمی‌سازد.
       </p>
       <ul className="privacy-list">
         <li><Icon name="trophy" size={16} /> جایزه مصطفی، روزانه: حداقل امتیاز رتبه‌های اول تا سوم ۱۰۰، ۶۰ و ۴۰</li>
         <li><Icon name="trophy" size={16} /> جایزه میرزاخانی، هفتگی: حداقل ۵۰۰، ۳۰۰ و ۲۰۰</li>
-        <li><Icon name="trophy" size={16} /> مدال فیلدز و جایزه نوبل، کل ریاضی و فیزیک: حداقل ۱۰۰۰، ۶۰۰ و ۴۰۰</li>
-        <li><Icon name="trophy" size={16} /> جایزه آبل، امتیاز عمر: برنز ۵۰۰۰، نقره ۱۵۰۰۰، طلا ۴۰۰۰۰</li>
+        <li><Icon name="trophy" size={16} /> نشان فیلدز و جایزه نوبل، کل ریاضی و فیزیک: حداقل ۱۰۰۰، ۶۰۰ و ۴۰۰</li>
       </ul>
       {message && <div className="form-alert success-alert" role="status">{message}</div>}
       {error && <div className="form-alert error-alert" role="alert">{error}</div>}
       <div className="admin-form-actions">
         <button type="button" className="button primary-button" disabled={busy} onClick={() => void finalize()}>
-          {busy ? 'در حال بررسی…' : 'قطعی‌کردن مدال‌ها'}
+          {busy ? 'در حال بررسی…' : 'قطعی‌کردن نشان‌ها'}
         </button>
       </div>
     </div>

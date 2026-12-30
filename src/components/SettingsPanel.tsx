@@ -74,9 +74,9 @@ export default function SettingsPanel({ user, profile, data, isAdmin, onOpenAdmi
       avatar_id: avatarId,
     });
     setAvatarBusy(null);
-    if (avatarError) setError('ذخیرهٔ آواتار انجام نشد. دوباره امتحان کن.');
+    if (avatarError) setError('ذخیرهٔ تصویر کاربری انجام نشد. دوباره امتحان کن.');
     else {
-      setMessage('آواتارت ذخیره شد؛ در چند چند هم با همین دیده می‌شوی.');
+      setMessage('تصویر کاربری‌ات ذخیره شد؛ در چند چند هم با همین دیده می‌شوی.');
       onProfileSaved();
     }
   };
@@ -109,10 +109,10 @@ export default function SettingsPanel({ user, profile, data, isAdmin, onOpenAdmi
         <section className="surface-card settings-card admin-entry-card">
           <div className="settings-section-heading">
             <span className="settings-icon"><Icon name="settings" /></span>
-            <div><h3>مدیریت رهنما</h3><p>تو مدیر هستی؛ آزمونک، سؤال، چالش و برنامهٔ پیشنهادی را از پنل مدیریت منتشر کن.</p></div>
+            <div><h3>مدیریت رهنما</h3><p>تو مدیر هستی؛ آزمونک، سؤال، چالش و برنامهٔ پیشنهادی را از صفحهٔ مدیریت منتشر کن.</p></div>
           </div>
           <button type="button" className="button primary-button" onClick={onOpenAdmin}>
-            ورود به پنل مدیریت <Icon name="arrow" size={16} />
+            ورود به صفحهٔ مدیریت <Icon name="arrow" size={16} />
           </button>
         </section>
       )}
@@ -135,7 +135,7 @@ export default function SettingsPanel({ user, profile, data, isAdmin, onOpenAdmi
       <section className="surface-card settings-card">
         <div className="settings-section-heading">
           <Avatar avatarId={profile?.avatar_id} size={43} />
-          <div><h3>آواتار من</h3><p>یکی از چهره‌های علمی را برای حسابت انتخاب کن؛ در چند چند هم با همین دیده می‌شوی.</p></div>
+          <div><h3>تصویر کاربری من</h3><p>یکی از چهره‌های علمی را برای حسابت انتخاب کن؛ در چند چند هم با همین دیده می‌شوی.</p></div>
         </div>
         {(['ایرانی', 'خارجی'] as const).map((groupName) => (
           <div className="avatar-group" key={groupName}>
@@ -179,7 +179,7 @@ export default function SettingsPanel({ user, profile, data, isAdmin, onOpenAdmi
       <section className="surface-card settings-card privacy-card">
         <div className="settings-section-heading"><span className="settings-icon"><Icon name="lock" /></span><div><h3>حریم خصوصی</h3><p>داده‌ها به‌صورت پیش‌فرض فقط برای خودت قابل مشاهده‌اند.</p></div></div>
         <ul className="privacy-list">
-          <li><Icon name="check" size={17} /> دانشجوی دیگر نمی‌تواند ثبت‌ها یا پیشرفت تو را بخواند؛ فقط نام نمایشی، آواتار و مجموع امتیازت در چند چند دیده می‌شود.</li>
+          <li><Icon name="check" size={17} /> دانشجوی دیگر نمی‌تواند ثبت‌ها یا پیشرفت تو را بخواند؛ فقط نام نمایشی، تصویر کاربری و مجموع امتیازت در چند چند دیده می‌شود.</li>
           <li><Icon name="check" size={17} /> معلم یا مسئول آموزشی دسترسی پیش‌فرض ندارد.</li>
         </ul>
       </section>

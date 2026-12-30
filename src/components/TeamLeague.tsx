@@ -33,7 +33,7 @@ export default function TeamLeague() {
     ]);
     setLoading(false);
     if (teamResult.error || boardResult.error) {
-      setError('بارگذاری لیگ تیمی انجام نشد. دوباره امتحان کن.');
+      setError('بارگذاری مسابقات تیمی انجام نشد. دوباره امتحان کن.');
       return;
     }
     setError('');
@@ -105,7 +105,7 @@ export default function TeamLeague() {
       {message && <div className="form-alert success-alert" role="status">{message}</div>}
 
       {loading && !team && entries.length === 0 ? (
-        <p className="empty-inline">در حال بارگذاری لیگ تیمی…</p>
+        <p className="empty-inline">در حال بارگذاری مسابقات تیمی…</p>
       ) : team ? (
         <section className="surface-card team-card">
           <div className="team-card-head">
@@ -121,7 +121,7 @@ export default function TeamLeague() {
               <span>کد دعوت</span>
               <strong dir="ltr">{team.invite_code}</strong>
               <button type="button" className="button secondary-button" onClick={() => void copyCode()}>
-                {copied ? 'کپی شد' : 'کپی کد'}
+                {copied ? 'رونوشت گرفته شد' : 'رونوشت کد'}
               </button>
             </div>
           </div>
@@ -153,7 +153,7 @@ export default function TeamLeague() {
           <div className="team-empty">
             <div className="empty-illustration"><Icon name="trophy" size={28} /></div>
             <strong>هنوز تیمی نداری</strong>
-            <p>تیم‌های حداکثر ۴ نفره بسازید؛ مجموع امتیاز اعضا در لیگ تیمی رتبه‌بندی می‌شود.</p>
+            <p>تیم‌های حداکثر ۴ نفره بسازید؛ مجموع امتیاز اعضا در مسابقات تیمی رتبه‌بندی می‌شود.</p>
           </div>
           <div className="team-forms">
             <form onSubmit={(event) => void createTeam(event)}>
@@ -192,8 +192,8 @@ export default function TeamLeague() {
 
       <section className="surface-card team-board-card">
         <div className="team-board-head">
-          <h3>جدول لیگ تیمی</h3>
-          <div className="subsection-tabs team-period-tabs" role="tablist" aria-label="بازهٔ لیگ تیمی">
+          <h3>جدول مسابقات تیمی</h3>
+          <div className="subsection-tabs team-period-tabs" role="tablist" aria-label="بازهٔ مسابقات تیمی">
             {PERIODS.map((item) => (
               <button
                 key={item.id}

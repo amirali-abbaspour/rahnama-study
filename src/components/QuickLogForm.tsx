@@ -70,7 +70,7 @@ export default function QuickLogForm({ subjects, chapters, topics, profile, init
       return;
     }
     try { window.localStorage.setItem('rahnama-last-subject', subjectSlug); } catch { /* local preference is optional */ }
-    const awarded = Number((logResult as { points_added?: number } | null)?.points_added ?? 10);
+    const awarded = Number((logResult as { points_added?: number } | null)?.points_added ?? 0);
     setPointsAwarded(awarded);
     setSuccess(true);
     setQuestionCount('0');

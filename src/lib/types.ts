@@ -179,7 +179,7 @@ export interface RecommendedTask {
   created_at: string;
 }
 
-export type MedalId = 'mostafa' | 'mirzakhani' | 'fields' | 'nobel' | 'abel';
+export type MedalId = 'mostafa' | 'mirzakhani' | 'fields' | 'nobel';
 export type MedalTier = 'gold' | 'silver' | 'bronze';
 
 export interface MedalAward {

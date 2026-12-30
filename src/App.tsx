@@ -50,11 +50,11 @@ function ConfigurationScreen() {
         <div className="brand-mark large-mark"><Icon name="book" size={27} /></div>
         <span className="eyebrow">یک تنظیم کوتاه تا شروع</span>
         <h1>اتصال رهنما به Supabase</h1>
-        <p>برای فعال‌شدن ورود و ذخیرهٔ امن اطلاعات، آدرس پروژه و کلید عمومی Supabase را در فایل محیطی قرار بده.</p>
+        <p>برای فعال‌شدن ورود و ذخیرهٔ امن اطلاعات، آدرس پروژه و کلید عمومی Supabase را در پرونده محیطی قرار بده.</p>
         <ol className="config-steps">
-          <li>در پوشهٔ پروژه، فایل <code>.env.example</code> را به <code>.env.local</code> تغییر نام بده.</li>
+          <li>در پوشهٔ پروژه، پرونده <code>.env.example</code> را به <code>.env.local</code> تغییر نام بده.</li>
           <li>مقادیر <code>VITE_SUPABASE_URL</code> و <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> را از صفحهٔ Connect پروژه بردار و جای‌گذاری کن.</li>
-          <li>مهاجرت SQL و فایل Seed را طبق README در Supabase اجرا کن؛ سپس برنامه را دوباره اجرا کن.</li>
+          <li>مهاجرت SQL و پرونده Seed را طبق README در Supabase اجرا کن؛ سپس برنامه را دوباره اجرا کن.</li>
         </ol>
         <div className="form-alert info-alert"><Icon name="lock" size={17} /> فقط کلید Publishable را در فرانت‌اند بگذار؛ هرگز Service Role Key را اینجا قرار نده.</div>
         <p className="config-command"><code>npm run dev</code></p>

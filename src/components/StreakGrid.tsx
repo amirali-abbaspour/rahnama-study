@@ -121,7 +121,7 @@ export default function StreakGrid({ logs, subjects, chapters, topics }: StreakG
               <div className="day-report-summary">
                 <span>مجموع زمان: <strong>{formatDuration(dayMinutes)}</strong></span>
                 <span>سؤال‌های حل‌شده: <strong>{formatFaNumber(dayQuestions)}</strong></span>
-                <span>امتیاز ثبت مطالعه: <strong>{formatFaNumber(dayLogs.length * 10)}</strong></span>
+                <span>امتیاز ثبت مطالعه: <strong>{formatFaNumber(dayLogs.reduce((sum, log) => sum + Math.floor((log.study_minutes + log.practice_minutes) / 15) + Math.floor(log.question_count / 3), 0))}</strong></span>
               </div>
               <ul className="day-report-list">
                 {dayLogs.map((log) => {

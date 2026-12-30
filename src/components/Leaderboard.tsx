@@ -75,7 +75,7 @@ export default function Leaderboard({ isAdmin, onGoExams }: LeaderboardProps) {
           رتبهٔ فردی
         </button>
         <button type="button" role="tab" aria-selected={view === 'teams'} className={view === 'teams' ? 'active' : ''} onClick={() => setView('teams')}>
-          لیگ تیمی
+          مسابقات تیمی
         </button>
       </div>
 
@@ -120,7 +120,7 @@ export default function Leaderboard({ isAdmin, onGoExams }: LeaderboardProps) {
                   <span className="leaderboard-name">
                     {entry.display_name?.trim() || 'کاربر رهنما'}
                     {entry.medal_count > 0 && (
-                      <small className="leaderboard-medals">🏅 {formatFaNumber(entry.medal_count)} مدال</small>
+                      <small className="leaderboard-medals">🏅 {formatFaNumber(entry.medal_count)} نشان</small>
                     )}
                   </span>
                   <span className="leaderboard-points">{formatFaNumber(entry.points)} <small>امتیاز</small></span>

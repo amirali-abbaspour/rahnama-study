@@ -52,7 +52,7 @@ export default function ShareCard({ user, data, displayName }: ShareCardProps) {
         supabase.rpc('get_leaderboard_period', { p_period: 'all' }),
       ]);
       if (cancelled) return;
-      setMedals((medalResult.data ?? []) as MedalAward[]);
+      setMedals(((medalResult.data ?? []) as MedalAward[]).filter((medal) => (medal.medal as string) !== 'abel'));
       const entries = (boardResult.data ?? []) as LeaderboardPeriodEntry[];
       const index = entries.findIndex((entry) => entry.user_id === user.id);
       setRank(index >= 0 ? index + 1 : null);
@@ -84,9 +84,9 @@ export default function ShareCard({ user, data, displayName }: ShareCardProps) {
   const avatar = findAvatar(data.profile?.avatar_id);
 
   const summaryText = [
-    `کارت رهنمای ${displayName}`,
+    `ورق رهنمای ${displayName}`,
     `امتیاز کل: ${formatFaNumber(stats.totalPoints)}${stats.rank ? ` · رتبهٔ ${formatFaNumber(stats.rank)} چند چند` : ''}`,
-    `مدال‌ها: ${formatFaNumber(stats.gold)} طلا، ${formatFaNumber(stats.silver)} نقره، ${formatFaNumber(stats.bronze)} برنز`,
+    `نشان‌ها: ${formatFaNumber(stats.gold)} طلا، ${formatFaNumber(stats.silver)} نقره، ${formatFaNumber(stats.bronze)} برنز`,
     `مدرک‌ها: ${formatFaNumber(stats.degreeCount)}${stats.highestDegree ? ` · بالاترین: ${stats.highestDegree}` : ''}`,
     `زنجیرهٔ مطالعه: ${formatFaNumber(stats.streak)} روز`,
     'رهنما · همراه مطالعه — rahnama-study.github.io',
@@ -95,9 +95,9 @@ export default function ShareCard({ user, data, displayName }: ShareCardProps) {
   const copySummary = async () => {
     try {
       await navigator.clipboard.writeText(summaryText);
-      setMessage('متن کارت کپی شد؛ هر جا خواستی بچسبانش.');
+      setMessage('از متن ورق رونوشت گرفته شد؛ هر جا خواستی بچسبانش.');
     } catch {
-      setMessage('کپی خودکار انجام نشد؛ متن کارت را از پیش‌نمایش بردار.');
+      setMessage('رونوشت خودکار انجام نشد؛ متن ورق را از پیش‌نمایش بردار.');
     }
   };
 
@@ -190,7 +190,7 @@ export default function ShareCard({ user, data, displayName }: ShareCardProps) {
         { value: `${formatFaNumber(stats.streak)} روز`, label: 'زنجیرهٔ مطالعه' },
         {
           value: `${formatFaNumber(stats.gold)} طلا · ${formatFaNumber(stats.silver)} نقره · ${formatFaNumber(stats.bronze)} برنز`,
-          label: 'مدال‌ها',
+          label: 'نشان‌ها',
         },
         {
           value: stats.highestDegree ?? '—',
@@ -228,9 +228,9 @@ export default function ShareCard({ user, data, displayName }: ShareCardProps) {
       link.download = 'rahnama-card.png';
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setMessage('تصویر کارت دانلود شد.');
+      setMessage('تصویر ورق دانلود شد.');
     } catch {
-      setMessage('ساخت تصویر انجام نشد؛ متن کارت را کپی کن.');
+      setMessage('ساخت تصویر انجام نشد؛ از متن ورق رونوشت بگیر.');
     } finally {
       setBusy(false);
     }
@@ -251,7 +251,7 @@ export default function ShareCard({ user, data, displayName }: ShareCardProps) {
           <strong>
             {formatFaNumber(stats.gold)} طلا · {formatFaNumber(stats.silver)} نقره · {formatFaNumber(stats.bronze)} برنز
           </strong>
-          <small>مدال‌ها</small>
+          <small>نشان‌ها</small>
         </div>
         <div>
           <strong>{stats.highestDegree ?? '—'}</strong>
@@ -265,10 +265,10 @@ export default function ShareCard({ user, data, displayName }: ShareCardProps) {
   const actions = (
     <div className="share-card-actions">
       <button type="button" className="button primary-button" disabled={busy} onClick={() => void downloadPng()}>
-        {busy ? 'در حال ساخت تصویر…' : 'دانلود تصویر کارت'}
+        {busy ? 'در حال ساخت تصویر…' : 'دانلود تصویر ورق'}
       </button>
       <button type="button" className="button secondary-button" onClick={() => void copySummary()}>
-        کپی متن کارت
+        رونوشت از متن ورق
       </button>
     </div>
   );
@@ -278,8 +278,8 @@ export default function ShareCard({ user, data, displayName }: ShareCardProps) {
       <div className="settings-section-heading">
         <span className="settings-icon"><Icon name="sparkles" /></span>
         <div>
-          <h3>کارت من</h3>
-          <p>کارت پیشرفتت با آواتار، رتبه، مدال‌ها و مدرک‌ها؛ برای اشتراک‌گذاری با دوستان.</p>
+          <h3>ورق من</h3>
+          <p>ورق پیشرفتت با تصویر کاربری، رتبه، نشان‌ها و مدرک‌ها؛ برای اشتراک‌گذاری با دوستان.</p>
         </div>
       </div>
 
@@ -293,7 +293,7 @@ export default function ShareCard({ user, data, displayName }: ShareCardProps) {
       </div>
 
       {open && (
-        <div className="certificate-backdrop" role="dialog" aria-modal="true" aria-label="کارت من">
+        <div className="certificate-backdrop" role="dialog" aria-modal="true" aria-label="ورق من">
           <div className="share-card-modal">
             <button type="button" className="certificate-close" onClick={() => setOpen(false)} aria-label="بستن">
               <Icon name="close" size={17} />

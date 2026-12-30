@@ -7,8 +7,7 @@ import type { Chapter, MedalAward, MedalId, MedalTier, StudyData, Subject } from
 import Icon from './Icon';
 
 export const MEDAL_NAMES: Record<MedalId, string> = {
-  fields: 'مدال فیلدز',
-  abel: 'جایزه آبل',
+  fields: 'نشان فیلدز',
   nobel: 'جایزه نوبل',
   mirzakhani: 'جایزه میرزاخانی',
   mostafa: 'جایزه مصطفی',
@@ -16,7 +15,6 @@ export const MEDAL_NAMES: Record<MedalId, string> = {
 
 export const MEDAL_DESCRIPTIONS: Record<MedalId, string> = {
   fields: 'رتبهٔ کل ریاضی',
-  abel: 'امتیاز عمر',
   nobel: 'رتبهٔ کل فیزیک',
   mirzakhani: 'رتبهٔ هفتگی',
   mostafa: 'رتبهٔ روزانه',
@@ -28,7 +26,7 @@ export const TIER_NAMES: Record<MedalTier, string> = {
   bronze: 'برنز',
 };
 
-const MEDAL_ORDER: MedalId[] = ['fields', 'abel', 'nobel', 'mirzakhani', 'mostafa'];
+const MEDAL_ORDER: MedalId[] = ['fields', 'nobel', 'mirzakhani', 'mostafa'];
 const TIER_ORDER: MedalTier[] = ['gold', 'silver', 'bronze'];
 
 export function MedalIcon({ medal, tier, locked }: { medal: MedalId; tier: MedalTier; locked?: boolean }) {
@@ -83,8 +81,8 @@ export default function MedalsDegrees({ user, data, displayName }: MedalsDegrees
         <div className="settings-section-heading">
           <span className="settings-icon"><Icon name="trophy" /></span>
           <div>
-            <h3>مدال‌های من</h3>
-            <p>مدال‌ها سخت به دست می‌آیند و وقتی گرفتی، برای همیشه مال توست.</p>
+            <h3>نشان‌های من</h3>
+            <p>نشان‌ها سخت به دست می‌آیند و وقتی گرفتی، برای همیشه مال توست.</p>
           </div>
         </div>
         <div className="medal-grid">
@@ -165,7 +163,7 @@ export default function MedalsDegrees({ user, data, displayName }: MedalsDegrees
 
       {openDegree && (
         <div className="certificate-backdrop" role="dialog" aria-modal="true" aria-label="مدرک">
-          <div className="certificate">
+          <div className="certificate" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}certificate-bg.jpg)` }}>
             <button type="button" className="certificate-close" onClick={() => setOpenDegree(null)} aria-label="بستن">
               <Icon name="close" size={17} />
             </button>

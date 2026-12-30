@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { addDays, greeting, formatFaNumber, formatDuration, tehranDate } from '../lib/dates';
-import { supabase } from '../lib/supabase';
 import type { StudyData, TabId } from '../lib/types';
 import Icon from './Icon';
 import StreakGrid from './StreakGrid';
 import WeeklyCard from './WeeklyCard';
-import Achievements from './Achievements';
 import WeeklyGoals from './WeeklyGoals';
 import TasksCard from './TasksCard';
 import { MistakeCard } from './MistakeNotebook';
@@ -26,16 +24,6 @@ interface DashboardProps {
 }
 
 export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewTopic, onLog, onOpenMistakes, onOneByOne, onOpenExams }: DashboardProps) {
-  const [goal, setGoal] = useState(data.profile?.daily_goal ?? '');
-  const [goalEditing, setGoalEditing] = useState(!data.profile?.daily_goal);
-  const [goalBusy, setGoalBusy] = useState(false);
-  const [goalMessage, setGoalMessage] = useState('');
-
-  useEffect(() => {
-    setGoal(data.profile?.daily_goal ?? '');
-    if (data.profile?.daily_goal) setGoalEditing(false);
-  }, [data.profile?.daily_goal]);
-
   const topicsById = useMemo(() => new Map(data.topics.map((topic) => [topic.id, topic])), [data.topics]);
   const chaptersById = useMemo(() => new Map(data.chapters.map((chapter) => [chapter.id, chapter])), [data.chapters]);
   const progressById = useMemo(() => new Map(data.progress.map((item) => [item.topic_id, item.status])), [data.progress]);
@@ -49,20 +37,6 @@ export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewT
     const topic = topicsById.get(item.topic_id);
     return reviewedAfterCompletion || !topic ? [] : [{ topic, completedDay }];
   }).slice(0, 2);
-
-  const saveGoal = async () => {
-    if (!supabase) return;
-    setGoalBusy(true);
-    setGoalMessage('');
-    const { error } = await supabase.from('profiles').update({ daily_goal: goal.trim() || null }).eq('id', user.id);
-    setGoalBusy(false);
-    if (error) setGoalMessage('ذخیرهٔ هدف انجام نشد. دوباره امتحان کن.');
-    else {
-      setGoalEditing(false);
-      setGoalMessage('هدف دلخواهت ذخیره شد.');
-      onRefresh();
-    }
-  };
 
   const subjectStats = data.subjects.map((subject) => {
     const subjectChapters = data.chapters.filter((chapter) => chapter.subject_id === subject.id);
@@ -87,16 +61,8 @@ export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewT
       <section className="hero-panel">
         <div className="hero-panel-copy">
           <span className="hero-tag"><Icon name="sparkles" size={14} /> مسیر خودت، با ریتم خودت</span>
-          <h2>{goal ? 'هدف امروزت را به یاد داشته باش' : 'برای امروز یک نیت کوچک انتخاب کن'}</h2>
-          {goalEditing ? (
-            <div className="goal-edit-row">
-              <input value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="مثلاً: ۱۰ سؤال ریاضی حل کنم" maxLength={140} aria-label="هدف روزانهٔ من" />
-              <button type="button" className="button hero-save-button" disabled={goalBusy} onClick={() => void saveGoal()}>{goalBusy ? '…' : 'ذخیره'}</button>
-            </div>
-          ) : (
-            <div className="goal-display-row"><p>{goal}</p><button type="button" className="text-button" onClick={() => setGoalEditing(true)}>ویرایش هدف</button></div>
-          )}
-          {goalMessage && <small className="goal-message">{goalMessage}</small>}
+          <h2>امروز یک قدم کوچک بردار</h2>
+          <p>هر ۱۵ دقیقه مطالعه و هر ۳ سؤال، یک امتیاز دارد.</p>
         </div>
         <div className="hero-panel-art" aria-hidden="true"><div className="art-circle circle-a"/><div className="art-circle circle-b"/><div className="art-book"><Icon name="book" size={43}/></div><span className="art-star star-a">✦</span><span className="art-star star-b">✧</span></div>
         <button type="button" className="button hero-log-button" onClick={onLog}><Icon name="plus" size={19} /> ثبت مطالعه</button>
@@ -149,7 +115,7 @@ export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewT
             <div className="points-orb"><Icon name="sparkles" size={27}/></div>
             <span className="eyebrow">امتیازهای تو</span>
             <strong className="points-value">{formatFaNumber(data.points?.total_points ?? 0)}</strong>
-            <span className="points-caption">هر ثبت مطالعه = ۱۰ امتیاز</span>
+            <span className="points-caption">هر ۱۵ دقیقه مطالعه و هر ۳ سؤال = ۱ امتیاز</span>
             <div className="points-divider" />
             <div className="streak-metrics"><div><strong>{formatFaNumber(data.points?.current_streak ?? 0)}</strong><small>زنجیرهٔ فعلی</small></div><div><strong>{formatFaNumber(data.points?.longest_streak ?? 0)}</strong><small>بهترین زنجیره</small></div></div>
             <p className="soft-note">استراحت بخشی از مسیر است؛ زنجیره فقط یک نشانه است، نه معیار ارزش تو.</p>
@@ -167,7 +133,6 @@ export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewT
               })}</div>
             )}
           </section>
-          <Achievements achievements={data.achievements} earned={data.userAchievements} />
         </div>
       </div>
     </div>
