@@ -215,6 +215,7 @@ export default function App() {
                 onRefresh={() => void refresh()}
                 onReviewTopic={(topicId) => openLog(topicId)}
                 onLog={() => openLog()}
+                onOpenMistakes={() => { setExamsSubsection('mistakes'); goTab('exams'); }}
               />
             )}
             {activeTab === 'exams' && (

@@ -9,6 +9,7 @@ import WeeklyCard from './WeeklyCard';
 import Achievements from './Achievements';
 import WeeklyGoals from './WeeklyGoals';
 import TasksCard from './TasksCard';
+import { MistakeCard } from './MistakeNotebook';
 
 interface DashboardProps {
   user: User;
@@ -17,9 +18,10 @@ interface DashboardProps {
   onRefresh: () => void;
   onReviewTopic: (topicId: string) => void;
   onLog: () => void;
+  onOpenMistakes: () => void;
 }
 
-export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewTopic, onLog }: DashboardProps) {
+export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewTopic, onLog, onOpenMistakes }: DashboardProps) {
   const [goal, setGoal] = useState(data.profile?.daily_goal ?? '');
   const [goalEditing, setGoalEditing] = useState(!data.profile?.daily_goal);
   const [goalBusy, setGoalBusy] = useState(false);
@@ -101,6 +103,7 @@ export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewT
         <TasksCard user={user} kind="challenge" onPointsChanged={onRefresh} />
         <WeeklyGoals user={user} goals={data.weeklyGoals} onChanged={onRefresh} />
         <div className="recommended-frame"><TasksCard user={user} kind="recommended" onPointsChanged={onRefresh} /></div>
+        <MistakeCard onOpen={onOpenMistakes} />
       </div>
 
       <div className="dashboard-grid">

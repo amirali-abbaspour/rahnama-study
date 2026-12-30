@@ -258,3 +258,121 @@ export interface ExamSessionSummary {
   final_score: number | null;
   points_awarded: number;
 }
+
+// Phase 3: duels + mistake notebook
+export type DuelStatus = 'waiting' | 'active' | 'finished' | 'cancelled';
+
+export interface DuelPlayer {
+  user_id: string;
+  display_name: string;
+  avatar_id: string | null;
+}
+
+export interface DuelQuestion {
+  id: string;
+  statement: string;
+  options: string[];
+  topic_id: string;
+  topic_title: string;
+}
+
+export interface DuelAnswer {
+  question_id: string;
+  choice: number;
+  is_correct: boolean;
+  correct_index: number;
+  answered_at: string;
+}
+
+export interface DuelState {
+  id: string;
+  status: DuelStatus;
+  subject_id: string | null;
+  subject_name: string | null;
+  topic_id: string | null;
+  topic_title: string | null;
+  created_at: string;
+  expires_at: string;
+  finished_at: string | null;
+  is_challenger: boolean;
+  challenger: DuelPlayer;
+  opponent: DuelPlayer | null;
+  questions: DuelQuestion[];
+  my_answers: DuelAnswer[];
+  opponent_answers: DuelAnswer[];
+  my_answered_count: number;
+  opponent_answered_count: number;
+  question_count: number;
+  my_score: number | null;
+  opponent_score: number | null;
+  winner_id: string | null;
+  is_draw: boolean;
+  my_points_awarded: number | null;
+}
+
+export interface OpenDuel {
+  id: string;
+  challenger_id: string;
+  challenger_name: string;
+  challenger_avatar_id: string | null;
+  subject_id: string | null;
+  subject_name: string | null;
+  topic_id: string | null;
+  topic_title: string | null;
+  created_at: string;
+  expires_at: string;
+  challenger_answered_count: number;
+}
+
+export interface DuelLeaderboardEntry {
+  user_id: string;
+  display_name: string;
+  avatar_id: string | null;
+  wins: number;
+  duels_played: number;
+  duel_points: number;
+}
+
+export interface CreateDuelError {
+  error: 'not_enough_questions';
+  available: number;
+  needed: number;
+}
+
+export interface SubmitDuelAnswerResult {
+  correct: boolean;
+  correct_index: number;
+  finished: boolean;
+  duel: DuelState;
+}
+
+export interface MistakeQuestion {
+  id: string;
+  statement: string;
+  options: string[];
+  subject_id: string;
+  topic_id: string;
+  topic_title: string;
+  subject_name: string;
+  wrong_count: number;
+  source: 'question' | 'duel' | 'exam';
+  last_wrong_at: string;
+  due_at: string;
+}
+
+export interface DueMistakesResult {
+  due_count: number;
+  total_unresolved: number;
+  next_due_at: string | null;
+  questions: MistakeQuestion[];
+}
+
+export interface SubmitAnswerResult {
+  correct: boolean;
+  correct_index: number;
+  points_awarded: number;
+  base_points?: number;
+  mistake_bonus?: number;
+  mistake_resolved?: boolean;
+  mistake_recorded?: boolean;
+}

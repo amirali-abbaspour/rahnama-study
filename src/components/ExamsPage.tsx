@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { formatFaNumber } from '../lib/dates';
-import type { Chapter, Exam, ExamAttempt, ExamSessionSummary, RandomQuestion, Subject, Topic } from '../lib/types';
+import type { Chapter, Exam, ExamAttempt, ExamSessionSummary, RandomQuestion, Subject, SubmitAnswerResult, Topic } from '../lib/types';
 import Icon from './Icon';
 import MathText from './MathText';
 import StructuredExam from './StructuredExam';
+import DuelPanel from './DuelPanel';
+import { MistakeReview } from './MistakeNotebook';
 
-export type ExamsSubsection = 'exam' | 'onebyone';
+export type ExamsSubsection = 'exam' | 'onebyone' | 'duel' | 'mistakes';
 
 interface ExamsPageProps {
   user: User;
@@ -51,10 +53,20 @@ export default function ExamsPage({
         <button type="button" role="tab" aria-selected={active === 'onebyone'} className={active === 'onebyone' ? 'active' : ''} onClick={() => choose('onebyone')}>
           <Icon name="puzzle" size={17} /> یکی یکی
         </button>
+        <button type="button" role="tab" aria-selected={active === 'duel'} className={active === 'duel' ? 'active' : ''} onClick={() => choose('duel')}>
+          <Icon name="flame" size={17} /> دوئل
+        </button>
+        <button type="button" role="tab" aria-selected={active === 'mistakes'} className={active === 'mistakes' ? 'active' : ''} onClick={() => choose('mistakes')}>
+          <Icon name="book" size={17} /> دفتر اشتباه‌ها
+        </button>
       </div>
 
       {active === 'exam' ? (
         <ExamList user={user} onPointsChanged={onPointsChanged} />
+      ) : active === 'duel' ? (
+        <DuelPanel user={user} subjects={subjects} chapters={chapters} topics={topics} onPointsChanged={onPointsChanged} />
+      ) : active === 'mistakes' ? (
+        <MistakeReview onPointsChanged={onPointsChanged} />
       ) : (
         <OneByOne
           subjects={subjects}
@@ -303,13 +315,19 @@ function OneByOne({ subjects, chapters, topics, selectedTopicId, onPointsChanged
       setChoice(null);
       return;
     }
-    const result = data as { correct: boolean; correct_index: number; points_awarded: number };
+    const result = data as SubmitAnswerResult;
     setCorrectIndex(result.correct_index);
     if (result.correct) {
-      setFeedback(result.points_awarded > 0 ? 'درست گفتی! یک امتیاز گرفتی. 🎉' : 'درست گفتی! امتیاز این سؤال را قبلاً گرفته بودی.');
+      setFeedback(
+        result.mistake_resolved
+          ? `درست گفتی و اشتباه قبلی را جبران کردی! ${formatFaNumber(result.points_awarded)} امتیاز گرفتی. 🎉`
+          : result.points_awarded > 0
+            ? 'درست گفتی! یک امتیاز گرفتی. 🎉'
+            : 'درست گفتی! امتیاز این سؤال را قبلاً گرفته بودی.',
+      );
       if (result.points_awarded > 0) onPointsChanged();
     } else {
-      setFeedback('این گزینه درست نبود؛ گزینهٔ درست را ببین و یکی دیگر را امتحان کن.');
+      setFeedback('این گزینه درست نبود؛ گزینهٔ درست را ببین. این سؤال وارد دفتر اشتباه‌هایت شد تا هفتهٔ بعد جبرانش کنی.');
     }
   };
 
