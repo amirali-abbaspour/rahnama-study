@@ -1,12 +1,17 @@
 // Parsers for importing structured exams. Two formats:
 //  1. An HTML exam file containing `const QUESTIONS = [ {...}, ... ]`
 //     with topic / level / q / opts[4] / ans / sol fields (LaTeX kept verbatim).
+//     Each question may carry its bank topic code in `code`, `topicCode` or
+//     `topic_code` (number or numeric string, Persian digits accepted); the
+//     site maps question -> topic by that code, never by the written title.
 //  2. A plain-text template (see TEXT_TEMPLATE_SAMPLE below).
 // Parsing happens in the admin's browser; questions are then stored in the
 // database where correct answers stay hidden from regular users.
 
 export interface ParsedQuestion {
   topic: string;
+  // Five-digit bank topic code (10000+), when the file provides one.
+  topicCode: number | null;
   level: string;
   statement: string;
   options: string[];
@@ -21,7 +26,8 @@ export interface ExamParseResult {
   errors: string[];
 }
 
-export const TEXT_TEMPLATE_SAMPLE = `مبحث: انتگرال‌گیری
+export const TEXT_TEMPLATE_SAMPLE = `کد مبحث: 10001
+مبحث: انتگرال‌گیری
 سطح: ساده
 سؤال: \\(\\int 2x\\,dx\\) چیست؟
 الف) \\(x^2+C\\)
@@ -31,6 +37,7 @@ export const TEXT_TEMPLATE_SAMPLE = `مبحث: انتگرال‌گیری
 پاسخ: الف
 راه‌حل: پادمشتق \\(2x\\) برابر \\(x^2\\) است.
 ---
+کد مبحث: 10002
 مبحث: سری‌ها
 سطح: متوسط
 سؤال: سری \\(\\sum \\frac{1}{n}\\) چه وضعیتی دارد؟
@@ -40,6 +47,24 @@ export const TEXT_TEMPLATE_SAMPLE = `مبحث: انتگرال‌گیری
 د) مجموعش ۱ است
 پاسخ: ب
 راه‌حل: سری هارمونیک واگراست.`;
+
+// Accepts 10001, "10001" and Persian/Arabic digits; anything else is null.
+export function parseTopicCode(value: unknown): number | null {
+  if (typeof value === 'number') {
+    return Number.isInteger(value) && value > 0 ? value : null;
+  }
+  if (typeof value === 'string') {
+    const normalized = value
+      .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+      .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+      .trim();
+    if (/^\d+$/.test(normalized)) {
+      const parsed = Number(normalized);
+      return parsed > 0 ? parsed : null;
+    }
+  }
+  return null;
+}
 
 function validate(raw: Array<Partial<ParsedQuestion>>): { questions: ParsedQuestion[]; errors: string[] } {
   const questions: ParsedQuestion[] = [];
@@ -59,6 +84,7 @@ function validate(raw: Array<Partial<ParsedQuestion>>): { questions: ParsedQuest
       && item.correctIndex !== undefined && item.correctIndex >= 0 && item.correctIndex <= 3) {
       questions.push({
         topic: (item.topic ?? '').trim(),
+        topicCode: item.topicCode ?? null,
         level: (item.level ?? '').trim(),
         statement,
         options,
@@ -122,6 +148,7 @@ function parseHtmlExam(source: string): ExamParseResult | null {
     const answer = q.ans ?? q.answer ?? q.correct ?? q.correct_index;
     return {
       topic: String(q.topic ?? ''),
+      topicCode: parseTopicCode(q.code ?? q.topicCode ?? q.topic_code),
       level: String(q.level ?? ''),
       statement: String(q.q ?? q.statement ?? q.question ?? ''),
       options: Array.isArray(q.opts) ? q.opts.map(String)
@@ -155,11 +182,12 @@ function parseTextExam(source: string): ExamParseResult {
     let current: 'statement' | 'solution' | 'option' | null = null;
     for (const line of block.split('\n')) {
       const trimmed = line.trim();
-      const field = trimmed.match(/^(مبحث|سطح|سؤال|سوال|پاسخ|راه‌حل|راه حل|حل)\s*[:：]\s*(.*)$/);
+      const field = trimmed.match(/^(کد مبحث|کد|مبحث|سطح|سؤال|سوال|پاسخ|راه‌حل|راه حل|حل)\s*[:：]\s*(.*)$/);
       const option = trimmed.match(/^(الف|ب|ج|د)\s*[).．:：]\s*(.*)$/);
       if (field) {
         const [, name, value] = field;
-        if (name === 'مبحث') { item.topic = value; current = null; }
+        if (name === 'کد مبحث' || name === 'کد') { item.topicCode = parseTopicCode(value); current = null; }
+        else if (name === 'مبحث') { item.topic = value; current = null; }
         else if (name === 'سطح') { item.level = value; current = null; }
         else if (name === 'سؤال' || name === 'سوال') { item.statement = value; current = 'statement'; }
         else if (name === 'پاسخ') {

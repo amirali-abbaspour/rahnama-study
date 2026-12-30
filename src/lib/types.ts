@@ -18,6 +18,9 @@ export interface Topic {
   chapter_id: string;
   title: string;
   order_index: number;
+  // Stable five-digit topic code (10000+); null only before the topic-codes
+  // migration has been applied.
+  code?: number | null;
 }
 
 export interface StudyLog {
@@ -120,6 +123,11 @@ export interface Exam {
   remedial_seconds_per_question: number;
   max_points: number;
   is_active: boolean;
+  // Configured active window in days; null/0 means no expiry. active_until is
+  // set from activation time, after which questions move to the question bank.
+  active_days?: number | null;
+  active_until?: string | null;
+  bank_transferred_at?: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;

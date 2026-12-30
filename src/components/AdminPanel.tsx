@@ -16,7 +16,7 @@ interface AdminPanelProps {
   onChanged: () => void;
 }
 
-type AdminSection = 'exams' | 'questions' | 'challenges' | 'recommended' | 'medals';
+type AdminSection = 'exams' | 'questions' | 'codes' | 'challenges' | 'recommended' | 'medals';
 
 const EXAM_PROTOCOL = `// در پایان آزمونک، نمره را این‌طور به رهنما بفرست:
 window.parent.postMessage(
@@ -44,6 +44,7 @@ export default function AdminPanel({ user, subjects, chapters, topics, onBack, o
         {([
           ['exams', 'آزمونک‌ها'],
           ['questions', 'سؤال‌ها'],
+          ['codes', 'کد مباحث'],
           ['challenges', 'چالش‌ها'],
           ['recommended', 'برنامه‌های پیشنهادی'],
           ['medals', 'مدال‌ها'],
@@ -61,10 +62,11 @@ export default function AdminPanel({ user, subjects, chapters, topics, onBack, o
         ))}
       </div>
 
-      {section === 'exams' && <AdminExams user={user} onChanged={onChanged} />}
+      {section === 'exams' && <AdminExams user={user} subjects={subjects} chapters={chapters} topics={topics} onChanged={onChanged} />}
       {section === 'questions' && (
         <AdminQuestions user={user} subjects={subjects} chapters={chapters} topics={topics} />
       )}
+      {section === 'codes' && <AdminTopicCodes subjects={subjects} chapters={chapters} topics={topics} />}
       {section === 'challenges' && <AdminChallenges user={user} onChanged={onChanged} />}
       {section === 'recommended' && <AdminRecommended user={user} onChanged={onChanged} />}
       {section === 'medals' && <AdminMedals />}
@@ -106,7 +108,9 @@ async function removeRow(table: string, id: string): Promise<boolean> {
   return !error;
 }
 
-function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) {
+function AdminExams({ user, subjects, chapters, topics, onChanged }: {
+  user: User; subjects: Subject[]; chapters: Chapter[]; topics: Topic[]; onChanged: () => void;
+}) {
   const { items: exams, loading, error, setError, load } = useAdminList<Exam>('exams');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -129,6 +133,16 @@ function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) 
   }, []);
 
   useEffect(() => { void loadCounts(); }, [loadCounts, exams.length]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    // Move expired exams' questions into the bank, then refresh the list.
+    void supabase.rpc('transfer_expired_exams').then(({ data }) => {
+      const moved = (data as { transferred_exams?: number } | null)?.transferred_exams ?? 0;
+      if (moved > 0) { void load(); void loadCounts(); onChanged(); }
+    }, () => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const resetAttempts = async (exam: Exam) => {
     if (!supabase) return;
@@ -202,7 +216,27 @@ function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) 
 
   const toggleActive = async (exam: Exam) => {
     if (!supabase) return;
-    await supabase.from('exams').update({ is_active: !exam.is_active }).eq('id', exam.id);
+    const nextActive = !exam.is_active;
+    const payload: { is_active: boolean; active_until?: string | null } = { is_active: nextActive };
+    if (nextActive && exam.active_days) {
+      // The active window counts from activation.
+      payload.active_until = new Date(Date.now() + exam.active_days * 24 * 60 * 60 * 1000).toISOString();
+    }
+    await supabase.from('exams').update(payload).eq('id', exam.id);
+    void load();
+    onChanged();
+  };
+
+  const transferToBank = async (exam: Exam) => {
+    if (!supabase) return;
+    if (!window.confirm(`سؤال‌های «${exam.title}» همین حالا به بانک سؤال منتقل و آزمونک غیرفعال شود؟`)) return;
+    const { data, error: rpcError } = await supabase.rpc('transfer_exam_to_bank', { p_exam_id: exam.id });
+    if (rpcError) {
+      setError('انتقال سؤال‌ها به بانک انجام نشد. دوباره امتحان کن.');
+      return;
+    }
+    const moved = (data as { transferred_questions?: number } | null)?.transferred_questions ?? 0;
+    setMessage(`${formatFaNumber(moved)} سؤال به بانک سؤال منتقل شد.`);
     void load();
     onChanged();
   };
@@ -211,6 +245,9 @@ function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) 
     <div className="admin-section">
       <StructuredExamImporter
         user={user}
+        subjects={subjects}
+        chapters={chapters}
+        topics={topics}
         onImported={() => { void load(); void loadCounts(); onChanged(); }}
       />
       <form className="surface-card admin-form" onSubmit={save}>
@@ -261,6 +298,13 @@ function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) 
                       {exam.kind === 'structured' && questionCounts[exam.id] !== undefined
                         ? ` · ${formatFaNumber(questionCounts[exam.id])} سؤال` : ''}
                       {' · '}{exam.is_active ? 'فعال' : 'غیرفعال'} · سقف {formatFaNumber(exam.max_points)} امتیاز
+                      {exam.bank_transferred_at
+                        ? ' · سؤال‌ها به بانک سؤال منتقل شده‌اند'
+                        : exam.active_until
+                          ? ` · فعال تا ${new Intl.DateTimeFormat('fa-IR', { timeZone: 'Asia/Tehran', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(exam.active_until))}`
+                          : exam.active_days
+                            ? ` · مدت فعال بودن: ${formatFaNumber(exam.active_days)} روز از فعال‌سازی`
+                            : ''}
                     </small>
                   </div>
                   <button type="button" className="text-button" onClick={() => void toggleActive(exam)}>
@@ -268,6 +312,11 @@ function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) 
                   </button>
                   {exam.kind === 'html' && (
                     <button type="button" className="text-button" onClick={() => startEdit(exam)}>ویرایش</button>
+                  )}
+                  {exam.kind === 'structured' && !exam.bank_transferred_at && (
+                    <button type="button" className="text-button" onClick={() => void transferToBank(exam)}>
+                      انتقال سؤال‌ها به بانک سؤال
+                    </button>
                   )}
                   {exam.kind === 'structured' && (
                     <button type="button" className="text-button" onClick={() => void resetAttempts(exam)}>
@@ -290,20 +339,53 @@ function AdminExams({ user, onChanged }: { user: User; onChanged: () => void }) 
   );
 }
 
-function StructuredExamImporter({ user, onImported }: { user: User; onImported: () => void }) {
+function StructuredExamImporter({ user, topics, onImported }: {
+  user: User; subjects: Subject[]; chapters: Chapter[]; topics: Topic[]; onImported: () => void;
+}) {
   const [source, setSource] = useState('');
   const [parsed, setParsed] = useState<ExamParseResult | null>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [duration, setDuration] = useState('60');
   const [correctPoints, setCorrectPoints] = useState('3');
-  const [wrongPoints, setWrongPoints] = useState('-1');
+  const [wrongPoints, setWrongPoints] = useState('1');
+  const [activeDays, setActiveDays] = useState('7');
   const [remedial, setRemedial] = useState(true);
   const [remedialSeconds, setRemedialSeconds] = useState('120');
   const [isActive, setIsActive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+
+  const topicByCode = useMemo(
+    () => new Map(topics.filter((topic) => topic.code != null).map((topic) => [topic.code as number, topic])),
+    [topics],
+  );
+  const mappedTopics = useMemo(() => {
+    if (!parsed) return [];
+    const byCode = new Map<number, Topic>();
+    parsed.questions.forEach((question) => {
+      if (question.topicCode != null) {
+        const topic = topicByCode.get(question.topicCode);
+        if (topic) byCode.set(question.topicCode, topic);
+      }
+    });
+    return Array.from(byCode.entries()).sort((a, b) => a[0] - b[0]).map(([, topic]) => topic);
+  }, [parsed, topicByCode]);
+  const unknownCodes = useMemo(() => {
+    if (!parsed) return [];
+    return Array.from(new Set(
+      parsed.questions
+        .map((question) => question.topicCode)
+        .filter((code): code is number => code != null && !topicByCode.has(code)),
+    )).sort((a, b) => a - b);
+  }, [parsed, topicByCode]);
+  const missingCodeCount = parsed
+    ? parsed.questions.filter((question) => question.topicCode == null).length
+    : 0;
+  const generatedDescription = parsed && mappedTopics.length > 0
+    ? `${formatFaNumber(parsed.questions.length)} سؤال از مباحث: ${mappedTopics.map((topic) => topic.title).join('، ')}`
+    : '';
 
   const analyze = (text: string) => {
     const result = parseExamFile(text);
@@ -340,10 +422,13 @@ function StructuredExamImporter({ user, onImported }: { user: User; onImported: 
     const correctValue = Number(correctPoints);
     const wrongValue = Number(wrongPoints);
     const remedialSecondsValue = Number(remedialSeconds);
+    const activeDaysValue = activeDays.trim() === '' ? 0 : Number(activeDays);
     if (!title.trim()
       || !Number.isInteger(durationValue) || durationValue < 1 || durationValue > 600
       || !Number.isInteger(correctValue) || correctValue < 1 || correctValue > 100
-      || !Number.isInteger(wrongValue) || wrongValue < -100 || wrongValue > 0
+      || !Number.isInteger(wrongValue) || wrongValue < 0 || wrongValue > 100
+      || !Number.isInteger(activeDaysValue) || activeDaysValue < 0 || activeDaysValue > 3650
+      || unknownCodes.length > 0
       || !Number.isInteger(remedialSecondsValue) || remedialSecondsValue < 10 || remedialSecondsValue > 3600) {
       setError('عنوان و تنظیم‌های آزمونک را درست وارد کن.');
       return;
@@ -355,12 +440,19 @@ function StructuredExamImporter({ user, onImported }: { user: User; onImported: 
       .from('exams')
       .insert({
         title: title.trim(),
-        description: description.trim() || null,
+        // With topic codes, the description users see is built from the real
+        // bank topic titles, not from titles written inside the file.
+        description: generatedDescription || description.trim() || null,
         html_content: null,
         kind: 'structured',
         duration_minutes: durationValue,
         correct_points: correctValue,
-        wrong_points: wrongValue,
+        // Admin enters the magnitude; wrong answers always count negative.
+        wrong_points: -wrongValue,
+        active_days: activeDaysValue > 0 ? activeDaysValue : null,
+        active_until: isActive && activeDaysValue > 0
+          ? new Date(Date.now() + activeDaysValue * 24 * 60 * 60 * 1000).toISOString()
+          : null,
         remedial,
         remedial_seconds_per_question: remedialSecondsValue,
         max_points: parsed.questions.length * correctValue,
@@ -374,16 +466,21 @@ function StructuredExamImporter({ user, onImported }: { user: User; onImported: 
       setError('ساخت آزمونک انجام نشد. دوباره امتحان کن.');
       return;
     }
-    const rows = parsed.questions.map((question, index) => ({
+    const rows = parsed.questions.map((question, index) => {
+      const bankTopic = question.topicCode != null ? topicByCode.get(question.topicCode) : undefined;
+      return {
       exam_id: examRow.id,
       position: index + 1,
-      topic: question.topic || null,
+      topic: bankTopic?.title ?? question.topic ?? null,
+      topic_code: question.topicCode,
+      topic_id: bankTopic?.id ?? null,
       level: question.level || null,
       statement: question.statement,
       options: question.options,
       correct_index: question.correctIndex,
       solution: question.solution || null,
-    }));
+      };
+    });
     let failed = false;
     for (let start = 0; start < rows.length; start += 100) {
       const { error: insertError } = await supabase
@@ -407,17 +504,14 @@ function StructuredExamImporter({ user, onImported }: { user: User; onImported: 
     onImported();
   };
 
-  const topics = parsed
-    ? Array.from(new Set(parsed.questions.map((question) => question.topic).filter(Boolean)))
-    : [];
-
   return (
     <div className="surface-card admin-form">
       <h3>وارد کردن آزمونک ساخت‌یافته</h3>
       <p className="soft-note">
         فایل HTML آزمونک (همانی که فهرست QUESTIONS دارد) یا فایل متنی با قالب زیر را بارگذاری کن.
-        سؤال‌ها و پاسخ‌ها خودکار خوانده می‌شوند، فرمول‌های لاتکس دست‌نخورده می‌مانند و نمره‌دهی سمت سرور انجام می‌شود؛
-        پاسخ درست هیچ‌وقت به مرورگر کاربر نمی‌رسد.
+        سؤال‌ها و پاسخ‌ها خودکار خوانده می‌شوند و فرمول‌های لاتکس دست‌نخورده می‌مانند.
+        برای هر سؤال کد پنج‌رقمی مبحث را در فایل بگذار (در HTML فیلد code و در فایل متنی «کد مبحث») تا سؤال با همان کد به مبحث بانک سؤال وصل شود؛
+        فهرست کدها در بخش «کد مباحث» همین پنل است.
       </p>
       <label className="field-label">
         فایل آزمونک (.html یا .txt)
@@ -444,7 +538,8 @@ function StructuredExamImporter({ user, onImported }: { user: User; onImported: 
       <details className="protocol-note">
         <summary>قالب فایل متنی چطور است؟</summary>
         <p>
-          هر سؤال یک بلوک است و بلوک‌ها با سه خط تیره جدا می‌شوند. فرمول‌ها را با لاتکس بنویس،
+          هر سؤال یک بلوک است و بلوک‌ها با سه خط تیره جدا می‌شوند. خط «کد مبحث» کد پنج‌رقمی مبحث در بانک سؤال است.
+          فرمول‌ها را با لاتکس بنویس،
           مثل <code dir="ltr">\(\int x\,dx\)</code>. پاسخ می‌تواند الف، ب، ج، د یا عدد ۱ تا ۴ باشد.
         </p>
         <pre>{TEXT_TEMPLATE_SAMPLE}</pre>
@@ -455,8 +550,20 @@ function StructuredExamImporter({ user, onImported }: { user: User; onImported: 
           <p>
             قالب شناسایی‌شده: {parsed.format === 'html' ? 'فایل HTML' : 'فایل متنی'}
             {' · '}{formatFaNumber(parsed.questions.length)} سؤال سالم
-            {topics.length > 0 && ` · مباحث: ${topics.join('، ')}`}
+            {mappedTopics.length > 0 && ` · مباحث بانک سؤال: ${mappedTopics.map((topic) => `${topic.title} (${formatFaNumber(topic.code ?? 0)})`).join('، ')}`}
           </p>
+          {generatedDescription && <p>توضیحی که کاربران می‌بینند: {generatedDescription}</p>}
+          {unknownCodes.length > 0 && (
+            <div className="form-alert error-alert" role="alert">
+              کد مبحث ناشناخته: {unknownCodes.map((code) => formatFaNumber(code)).join('، ')}.
+              این کدها در بانک مباحث نیستند؛ کد درست را از بخش «کد مباحث» بردار. تا اصلاح نشوند وارد کردن ممکن نیست.
+            </div>
+          )}
+          {missingCodeCount > 0 && (
+            <div className="form-alert info-alert" role="status">
+              {formatFaNumber(missingCodeCount)} سؤال کد مبحث ندارد؛ این سؤال‌ها در آزمونک می‌مانند ولی بعد از پایان مدت فعال بودن به بانک سؤال منتقل نمی‌شوند.
+            </div>
+          )}
           {parsed.errors.length > 0 && (
             <div className="form-alert error-alert" role="alert">
               {parsed.errors.slice(0, 10).map((item) => <div key={item}>{item}</div>)}
@@ -470,7 +577,11 @@ function StructuredExamImporter({ user, onImported }: { user: User; onImported: 
               <MathText text={question.statement} />
               <small>
                 پاسخ درست: {['الف', 'ب', 'ج', 'د'][question.correctIndex]}
-                {question.topic && ` · ${question.topic}`}
+                {question.topicCode != null && topicByCode.get(question.topicCode)
+                  ? ` · ${topicByCode.get(question.topicCode)?.title} (کد ${formatFaNumber(question.topicCode)})`
+                  : question.topicCode != null
+                    ? ` · کد ناشناخته ${formatFaNumber(question.topicCode)}`
+                    : ' · بدون کد مبحث'}
                 {question.solution ? ' · راه‌حل دارد' : ' · بدون راه‌حل'}
               </small>
             </div>
@@ -483,9 +594,11 @@ function StructuredExamImporter({ user, onImported }: { user: User; onImported: 
       <div className="admin-form-row import-settings">
         <label className="field-label">زمان مرحلهٔ اصلی (دقیقه)<input type="number" min={1} max={600} value={duration} onChange={(e) => setDuration(e.target.value)} /></label>
         <label className="field-label">امتیاز پاسخ صحیح<input type="number" min={1} max={100} value={correctPoints} onChange={(e) => setCorrectPoints(e.target.value)} /></label>
-        <label className="field-label">امتیاز پاسخ غلط<input type="number" min={-100} max={0} value={wrongPoints} onChange={(e) => setWrongPoints(e.target.value)} /></label>
+        <label className="field-label">امتیاز پاسخ غلط (عدد مثبت وارد کن، منفی حساب می‌شود)<input type="number" inputMode="numeric" min={0} max={100} value={wrongPoints} onChange={(e) => setWrongPoints(e.target.value)} /></label>
+        <label className="field-label">مدت فعال بودن (روز)<input type="number" inputMode="numeric" min={0} max={3650} value={activeDays} onChange={(e) => setActiveDays(e.target.value)} /></label>
         <label className="field-label">زمان اصلاح هر سؤال (ثانیه)<input type="number" min={10} max={3600} value={remedialSeconds} onChange={(e) => setRemedialSeconds(e.target.value)} /></label>
       </div>
+      <p className="soft-note">مدت فعال بودن از لحظهٔ فعال‌سازی حساب می‌شود؛ صفر یعنی بدون پایان. بعد از تمام‌شدن این مدت، آزمونک غیرفعال و سؤال‌های کددارش خودکار به بانک سؤال یکی‌یکی منتقل می‌شوند.</p>
       <div className="admin-form-row">
         <label className="admin-check">
           <input type="checkbox" checked={remedial} onChange={(e) => setRemedial(e.target.checked)} />
@@ -502,12 +615,103 @@ function StructuredExamImporter({ user, onImported }: { user: User; onImported: 
         <button
           type="button"
           className="button primary-button"
-          disabled={busy || !parsed || parsed.questions.length === 0 || parsed.errors.length > 0}
+          disabled={busy || !parsed || parsed.questions.length === 0 || parsed.errors.length > 0 || unknownCodes.length > 0}
           onClick={() => void importExam()}
         >
           {busy ? 'در حال وارد کردن…' : 'وارد کردن آزمونک'}
         </button>
       </div>
+    </div>
+  );
+}
+
+
+function AdminTopicCodes({ subjects, chapters, topics }: {
+  subjects: Subject[]; chapters: Chapter[]; topics: Topic[];
+}) {
+  const [search, setSearch] = useState('');
+  const [message, setMessage] = useState('');
+  const chapterById = useMemo(() => new Map(chapters.map((chapter) => [chapter.id, chapter])), [chapters]);
+  const subjectById = useMemo(() => new Map(subjects.map((subject) => [subject.id, subject])), [subjects]);
+
+  const rows = useMemo(() => topics
+    .map((topic) => {
+      const chapter = chapterById.get(topic.chapter_id);
+      const subject = chapter ? subjectById.get(chapter.subject_id) : undefined;
+      return { topic, chapter, subject };
+    })
+    .sort((a, b) => (a.topic.code ?? Number.MAX_SAFE_INTEGER) - (b.topic.code ?? Number.MAX_SAFE_INTEGER)),
+  [topics, chapterById, subjectById]);
+
+  const visible = rows.filter(({ topic, chapter, subject }) => {
+    const query = search.trim();
+    if (!query) return true;
+    return topic.title.includes(query)
+      || (chapter?.title ?? '').includes(query)
+      || (subject?.name ?? '').includes(query)
+      || String(topic.code ?? '').includes(query);
+  });
+
+  const copyText = async (text: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setMessage(done);
+    } catch {
+      setMessage('کپی انجام نشد؛ کد را دستی بردار.');
+    }
+  };
+
+  return (
+    <div className="surface-card admin-list-card">
+      <h3>کد مباحث</h3>
+      <p className="soft-note">
+        هر مبحث یک کد پنج‌رقمی ثابت دارد که از ۱۰۰۰۰ شروع شده و برای مباحث تازه یکی‌یکی جلو می‌رود.
+        در فایل آزمونک برای هر سؤال همین کد را بگذار (در HTML فیلد code و در فایل متنی «کد مبحث») تا سایت سؤال را با کد به مبحث درست وصل کند، نه با عنوان نوشته‌شده.
+      </p>
+      <div className="admin-form-row">
+        <label className="field-label">
+          جست‌وجو
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="نام مبحث، فصل، درس یا کد…" />
+        </label>
+        <div className="admin-form-actions">
+          <button
+            type="button"
+            className="button secondary-button"
+            onClick={() => void copyText(
+              rows.map(({ topic, chapter, subject }) => `${topic.code ?? ''}\t${subject?.name ?? ''}\t${chapter?.title ?? ''}\t${topic.title}`).join('\n'),
+              'فهرست همهٔ کدها کپی شد.',
+            )}
+          >
+            کپی همهٔ کدها
+          </button>
+        </div>
+      </div>
+      {message && <div className="form-alert success-alert" role="status">{message}</div>}
+      {rows.every(({ topic }) => topic.code == null) ? (
+        <p className="empty-inline">کدها هنوز ساخته نشده‌اند؛ مهاجرت کد مباحث باید اجرا شود.</p>
+      ) : visible.length === 0 ? (
+        <p className="empty-inline">مبحثی با این جست‌وجو پیدا نشد.</p>
+      ) : (
+        <ul className="admin-list">
+          {visible.map(({ topic, chapter, subject }) => (
+            <li key={topic.id} className="admin-row">
+              <div className="admin-row-copy">
+                <strong>{topic.title}</strong>
+                <small>{subject?.name ?? ''}{chapter ? ` · ${chapter.title}` : ''}</small>
+              </div>
+              <strong dir="ltr">{topic.code ?? '—'}</strong>
+              <button
+                type="button"
+                className="text-button"
+                disabled={topic.code == null}
+                onClick={() => void copyText(String(topic.code), `کد ${formatFaNumber(topic.code ?? 0)} کپی شد.`)}
+              >
+                کپی کد
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

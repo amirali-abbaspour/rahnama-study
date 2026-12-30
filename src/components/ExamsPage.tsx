@@ -95,6 +95,8 @@ function ExamList({ user, onPointsChanged }: { user: User; onPointsChanged: () =
     if (!supabase) return;
     setLoading(true);
     setError('');
+    // Expired exams move their questions into the bank and deactivate first.
+    await supabase.rpc('transfer_expired_exams').then(() => undefined, () => undefined);
     const [examResult, attemptResult, sessionResult] = await Promise.all([
       supabase.from('exams').select('*').eq('is_active', true).order('created_at', { ascending: false }),
       supabase.from('exam_attempts').select('*').eq('user_id', user.id),
@@ -184,8 +186,7 @@ function ExamList({ user, onPointsChanged }: { user: User; onPointsChanged: () =
                     <h3>{exam.title}</h3>
                     {exam.description && <p>{exam.description}</p>}
                     <small>
-                      {structured ? 'آزمونک ساخت‌یافته · نمره‌دهی سمت سرور' : 'آزمونک تمرینی'}
-                      {' · '}سقف امتیاز: {formatFaNumber(exam.max_points)}
+                      سقف امتیاز: {formatFaNumber(exam.max_points)}
                       {structured && session?.phase === 'finished'
                         ? ` · نمرهٔ نهایی تو: ${formatFaNumber(session.final_score ?? 0)} از ${formatFaNumber(exam.max_points)}`
                         : structured && session

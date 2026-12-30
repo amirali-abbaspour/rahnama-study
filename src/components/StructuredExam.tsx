@@ -136,7 +136,7 @@ export default function StructuredExam({ exam, onPointsChanged, onFinished }: St
           </p>
           <p className="soft-note">
             هر کاربر برای این آزمونک یک تلاش دارد؛ تلاش دوباره فقط با بازنشانی مدیر ممکن است.
-            نمره سمت سرور حساب می‌شود و پاسخ‌های درست تا پایان آزمون نمایش داده نمی‌شوند.
+            پاسخ‌های درست تا پایان آزمون نمایش داده نمی‌شوند.
           </p>
           <button type="button" className="button primary-button" disabled={busy} onClick={() => void start()}>
             شروع آزمونک
