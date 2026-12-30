@@ -50,3 +50,12 @@ export function greeting(): string {
   if (hour < 17) return 'روزت بخیر';
   return 'عصر بخیر';
 }
+
+export function formatFaDate(date = new Date()): string {
+  return new Intl.DateTimeFormat('fa-IR', {
+    timeZone: 'Asia/Tehran',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(date);
+}

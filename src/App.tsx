@@ -11,7 +11,7 @@ import Avatar from './components/Avatar';
 import Icon from './components/Icon';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { useStudyData } from './lib/useStudyData';
-import { tehranDate } from './lib/dates';
+import { formatFaDate } from './lib/dates';
 import type { TabId } from './lib/types';
 
 const navigation: { id: TabId; label: string; icon: 'home' | 'target' | 'book' | 'trophy' | 'user' }[] = [
@@ -143,7 +143,7 @@ export default function App() {
           {navigation.map((item) => <button key={item.id} type="button" className={activeTab === item.id && !logOpen ? 'active' : ''} onClick={() => goTab(item.id)}><Icon name={item.icon} size={17}/>{item.label}</button>)}
         </nav>
         <div className="header-user">
-          <span className="today-chip"><Icon name="calendar" size={15}/>{tehranDate()}</span>
+          <span className="today-chip"><Icon name="calendar" size={15}/>{formatFaDate()}</span>
           <button type="button" className="avatar-button" onClick={() => goTab('account')} title="مدیریت حساب" aria-label="مدیریت حساب"><Avatar avatarId={data.profile?.avatar_id} size={34} /></button>
         </div>
       </header>
