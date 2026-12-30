@@ -986,3 +986,14 @@ code { border-radius: 5px; padding: 2px 5px; background: var(--surface-soft); di
   .chain-headline strong { font-size: 34px; }
   .share-card-stats strong { font-size: 13px; }
 }
+
+/* Ebbinghaus spaced repetition */
+.pack-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; max-width: 330px; }
+.pack-actions .pack-action { padding: 8px 11px; font-size: 12px; }
+@media (max-width: 760px) {
+  .pack-actions { max-width: none; margin-inline-start: 40px; justify-content: flex-start; }
+}
+
+/* Excluded chapters: subtle, not locked-looking */
+.path-chapter-card.is-excluded { opacity: .72; filter: none; }
+.path-station.is-excluded { opacity: .75; filter: grayscale(.4); }

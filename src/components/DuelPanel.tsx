@@ -349,7 +349,7 @@ function DuelPlay({ duel, userId, onDuelChange, onBack, onCancel }: DuelPlayProp
     }
     const result = data as SubmitDuelAnswerResult;
     setLastChoice({ questionId: current.id, choice, correctIndex: result.correct_index });
-    setFeedback(result.correct ? 'درست گفتی! 🎉' : 'این گزینه درست نبود؛ این سؤال وارد دفتر اشتباه‌هایت شد تا هفتهٔ بعد جبرانش کنی.');
+    setFeedback(result.correct ? 'درست گفتی! 🎉' : 'این گزینه درست نبود؛ این سؤال وارد دفتر اشتباه‌هایت شد؛ فردا اولین مرور ابینگهاوسش می‌رسد.');
     onDuelChange(result.duel);
   };
 

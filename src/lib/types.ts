@@ -359,13 +359,17 @@ export interface MistakeQuestion {
   exam_title: string | null;
   wrong_count: number;
   source: 'question' | 'duel' | 'exam';
+  stage?: number;
+  interval_days?: number;
   last_wrong_at: string;
   due_at: string;
+  mastered_at?: string | null;
 }
 
 export interface DueMistakesResult {
   due_count: number;
   total_unresolved: number;
+  mastered_count?: number;
   next_due_at: string | null;
   questions: MistakeQuestion[];
 }
@@ -377,6 +381,11 @@ export interface SubmitAnswerResult {
   base_points?: number;
   mistake_bonus?: number;
   mistake_resolved?: boolean;
+  mistake_mastered?: boolean;
+  mistake_advanced?: boolean;
+  mistake_stage?: number | null;
+  mistake_next_due_at?: string | null;
+  mistake_interval_days?: number | null;
   mistake_recorded?: boolean;
   kind?: 'question' | 'exam';
   solution?: string | null;
@@ -400,9 +409,42 @@ export interface MistakeRow {
   exam_question_id?: string | null;
   source: string;
   wrong_count: number;
+  stage?: number;
   last_wrong_at: string;
   due_at: string;
   resolved_at: string | null;
+  mastered_at?: string | null;
+}
+
+// Ebbinghaus spaced repetition
+export interface DueTopicReview {
+  topic_id: string;
+  topic_title: string;
+  chapter_id: string;
+  chapter_title: string;
+  subject_id: string;
+  subject_name: string;
+  stage: number;
+  interval_days: number;
+  due_at: string;
+  last_reviewed_at: string | null;
+}
+
+export interface DueReviewsResult {
+  due_count: number;
+  total_scheduled: number;
+  next_due_at: string | null;
+  reviews: DueTopicReview[];
+}
+
+export interface CompleteTopicReviewResult {
+  advanced: boolean;
+  reset: boolean;
+  stage: number;
+  interval_days: number;
+  due_at: string;
+  next_due_at: string;
+  last_reviewed_at: string | null;
 }
 
 // Phase 6: team league + study chain

@@ -1,6 +1,7 @@
 import { addDays, lastDays, tehranDate } from './dates';
 import { DEGREE_LEVELS, degreeForTotals, topicTotals, type DegreeLevel } from './degrees';
-import type { MistakeRow, PointEvent, StudyData, Subject, Topic } from './types';
+import { ebbinghausStageLabel, formatReviewDate } from './ebbinghaus';
+import type { DueTopicReview, MistakeRow, PointEvent, StudyData, Subject, Topic } from './types';
 
 export interface TopicContext {
   topic: Topic;
@@ -23,11 +24,13 @@ export interface PackItem {
   actionLabel: string;
   action: PackAction;
   done: boolean;
+  topicReview?: DueTopicReview;
 }
 
 export interface SmartPack {
   items: PackItem[];
   isNewUser: boolean;
+  dueTopicReviews: DueTopicReview[];
   dueMistakes: number;
   staleTopics: TopicContext[];
   nextTopic: TopicContext | null;
@@ -40,6 +43,7 @@ export interface SmartPack {
 export interface ExtraData {
   pointEvents: PointEvent[];
   mistakes: MistakeRow[];
+  dueTopicReviews: DueTopicReview[];
   availableExams: number;
   examAttemptedToday: boolean;
   openDuels: number;
@@ -48,6 +52,7 @@ export interface ExtraData {
 export const emptyExtra: ExtraData = {
   pointEvents: [],
   mistakes: [],
+  dueTopicReviews: [],
   availableExams: 0,
   examAttemptedToday: false,
   openDuels: 0,
@@ -88,8 +93,8 @@ export function buildSmartPack(data: StudyData, extra: ExtraData, today = tehran
   const dueMistakes = extra.mistakes.filter(
     (mistake) => !mistake.resolved_at && new Date(mistake.due_at).getTime() <= now,
   ).length;
-  const resolvedToday = extra.mistakes.filter(
-    (mistake) => mistake.resolved_at && tehranDate(new Date(mistake.resolved_at)) === today,
+  const resolvedToday = extra.pointEvents.filter(
+    (event) => event.source === 'mistake_fixed' && tehranDate(new Date(event.created_at)) === today,
   ).length;
 
   const staleCutoff = addDays(today, -7);
@@ -143,6 +148,10 @@ export function buildSmartPack(data: StudyData, extra: ExtraData, today = tehran
       )[0] ?? null;
   }
 
+  const dueTopicReviews = [...extra.dueTopicReviews]
+    .filter((review) => !excluded.has(review.topic_id))
+    .sort((a, b) => new Date(a.due_at).getTime() - new Date(b.due_at).getTime());
+
   const isNewUser = data.logs.length === 0 && data.progress.length === 0;
   const items: PackItem[] = [];
 
@@ -168,6 +177,7 @@ export function buildSmartPack(data: StudyData, extra: ExtraData, today = tehran
     return {
       items,
       isNewUser,
+      dueTopicReviews,
       dueMistakes,
       staleTopics,
       nextTopic,
@@ -178,14 +188,28 @@ export function buildSmartPack(data: StudyData, extra: ExtraData, today = tehran
     };
   }
 
+  // Ebbinghaus topic reviews come first: they are due today precisely because
+  // the forgetting curve says this is the moment to recall them.
+  for (const review of dueTopicReviews.slice(0, 3)) {
+    items.push({
+      id: `topic-review-${review.topic_id}`,
+      title: `مرور ابینگهاوس «${review.topic_title}»`,
+      detail: `${review.subject_name} · ${review.chapter_title} · ${ebbinghausStageLabel(review.stage)} · موعد ${formatReviewDate(review.due_at)}. اول بدون نگاه‌کردن به یاد بیاور، بعد نتیجه را بگو.`,
+      actionLabel: 'ثبت مطالعه',
+      action: { kind: 'log', topicId: review.topic_id },
+      done: false,
+      topicReview: review,
+    });
+  }
+
   if (dueMistakes > 0 || resolvedToday > 0) {
     items.push({
       id: 'mistakes',
-      title: dueMistakes > 0 ? `${dueMistakes} اشتباه سررسیده را جبران کن` : 'اشتباه‌های سررسیده را جبران کردی',
+      title: dueMistakes > 0 ? `${dueMistakes} اشتباه سررسیده را مرور کن` : 'مرور اشتباه‌های امروز را انجام دادی',
       detail:
         dueMistakes > 0
-          ? 'در دفتر اشتباه‌ها منتظر مرورند؛ هر جبران درست ۲ امتیاز اضافه دارد.'
-          : `امروز ${resolvedToday} اشتباه را جبران کرده‌ای.`,
+          ? 'در دفتر اشتباه‌ها با فاصله‌های ۱، ۳، ۷، ۱۴ و ۳۰ روز منتظر مرورند؛ هر مرور درست ۲ امتیاز دارد و به مرحلهٔ بعد می‌رود.'
+          : `امروز ${resolvedToday} مرور اشتباه را با موفقیت انجام داده‌ای.`,
       actionLabel: 'دفتر اشتباه‌ها',
       action: { kind: 'mistakes' },
       done: dueMistakes === 0 && resolvedToday > 0,
@@ -264,6 +288,7 @@ export function buildSmartPack(data: StudyData, extra: ExtraData, today = tehran
   return {
     items: items.slice(0, 5),
     isNewUser,
+    dueTopicReviews,
     dueMistakes,
     staleTopics,
     nextTopic,
@@ -373,8 +398,8 @@ export function buildWeeklyReport(data: StudyData, extra: ExtraData, today = teh
         return lastA < lastB ? -1 : lastA > lastB ? 1 : 0;
       })[0] ?? null;
 
-  const mistakesFixed = extra.mistakes.filter(
-    (mistake) => mistake.resolved_at && inDays(tehranDate(new Date(mistake.resolved_at)), currentDays),
+  const mistakesFixed = extra.pointEvents.filter(
+    (event) => event.source === 'mistake_fixed' && inDays(tehranDate(new Date(event.created_at)), currentDays),
   ).length;
 
   let closestDegree: ClosestDegree | null = null;

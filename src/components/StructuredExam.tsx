@@ -207,7 +207,7 @@ export default function StructuredExam({ exam, onPointsChanged, onFinished }: St
                 <p className="soft-note">
                   سؤال‌های غلط و نزده در دفتر اشتباه‌ها ثبت شد
                   ({formatFaNumber(finalResult.mistakes_recorded ?? 0)} سؤال)؛
-                  یک هفتهٔ دیگر برای جبرانشان برمی‌گردند.
+                  فردا اولین مرور ابینگهاوسشان می‌رسد و بعد با فاصله‌های ۳، ۷، ۱۴ و ۳۰ روز ادامه پیدا می‌کند.
                 </p>
               )}
               {(finalResult.points_awarded ?? 0) > 0 ? (

@@ -327,7 +327,7 @@ function OneByOne({ subjects, chapters, topics, selectedTopicId, onPointsChanged
       );
       if (result.points_awarded > 0) onPointsChanged();
     } else {
-      setFeedback('این گزینه درست نبود؛ گزینهٔ درست را ببین. این سؤال وارد دفتر اشتباه‌هایت شد تا هفتهٔ بعد جبرانش کنی.');
+      setFeedback('این گزینه درست نبود؛ گزینهٔ درست را ببین. این سؤال وارد دفتر اشتباه‌هایت شد؛ فردا اولین مرور ابینگهاوسش می‌رسد.');
     }
   };
 

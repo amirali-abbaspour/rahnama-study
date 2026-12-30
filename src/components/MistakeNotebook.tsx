@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { formatFaNumber } from '../lib/dates';
+import { ebbinghausStageLabel, formatReviewDate } from '../lib/ebbinghaus';
 import type { DueMistakesResult, MistakeQuestion, SubmitAnswerResult } from '../lib/types';
 import Icon from './Icon';
 import MathText from './MathText';
@@ -29,6 +30,7 @@ export function MistakeCard({ onOpen }: { onOpen: () => void }) {
 
   const due = summary?.due_count ?? 0;
   const total = summary?.total_unresolved ?? 0;
+  const mastered = summary?.mastered_count ?? 0;
 
   return (
     <section className="surface-card mistake-card">
@@ -43,17 +45,20 @@ export function MistakeCard({ onOpen }: { onOpen: () => void }) {
         <p className="empty-inline">در حال بررسی دفتر اشتباه‌ها…</p>
       ) : due > 0 ? (
         <p className="mistake-card-copy">
-          <strong>{formatFaNumber(due)} سؤال</strong> وقتش رسیده دوباره حلش کنی.
-          هر جبران درست، ۲ امتیاز اضافه دارد.
+          <strong>{formatFaNumber(due)} سؤال</strong> امروز سررسیده و وقتش رسیده دوباره حلش کنی.
+          هر مرور درست ۲ امتیاز دارد و سؤال را به فاصلهٔ بعدی ابینگهاوس می‌برد.
+          {mastered > 0 ? ` تا امروز ${formatFaNumber(mastered)} سؤال را کاملاً یاد گرفته‌ای.` : ''}
         </p>
       ) : total > 0 ? (
         <p className="mistake-card-copy">
           {formatFaNumber(total)} اشتباه در دفترت هست، اما هنوز وقت مرورشان نرسیده؛
-          یک هفته بعد از هر اشتباه، سؤال برمی‌گردد.
+          با فاصله‌های ۱، ۳، ۷، ۱۴ و ۳۰ روز برمی‌گردند.
+          {summary?.next_due_at ? ` مرور بعدی ${formatReviewDate(summary.next_due_at)} است.` : ''}
+          {mastered > 0 ? ` ${formatFaNumber(mastered)} سؤال را هم کاملاً یاد گرفته‌ای.` : ''}
         </p>
       ) : (
         <p className="mistake-card-copy">
-          دفترت خالی است. هر سؤال غلط در آزمونک، یکی‌یکی و هم‌آورد اینجا ثبت می‌شود تا هفتهٔ بعد جبرانش کنی.
+          دفترت خالی است. هر سؤال غلط در آزمونک، یکی‌یکی و هم‌آورد اینجا ثبت می‌شود و فردا اولین مرورش می‌رسد.
         </p>
       )}
       <button type="button" className="button secondary-button" onClick={onOpen}>
@@ -123,15 +128,20 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
     setCorrectIndex(outcome.correct_index);
     setSolution(outcome.solution ?? null);
     if (outcome.correct) {
-      if (outcome.mistake_resolved) {
+      if (outcome.mistake_mastered || outcome.mistake_resolved) {
         setResolvedCount((count) => count + 1);
-        setFeedback(`جبرانش کردی! 🎉 ${formatFaNumber(outcome.points_awarded)} امتیاز گرفتی و این سؤال از دفتر اشتباه‌ها حذف شد.`);
+        setFeedback(`کاملاً یادش گرفتی! 🎉 ${formatFaNumber(outcome.points_awarded)} امتیاز گرفتی و این سؤال از دفتر اشتباه‌ها حذف شد.`);
+      } else if (outcome.mistake_advanced) {
+        setResolvedCount((count) => count + 1);
+        setFeedback(
+          `مرور موفق بود! 🎉 ${formatFaNumber(outcome.points_awarded)} امتیاز گرفتی و سؤال به ${ebbinghausStageLabel(outcome.mistake_stage)} رفت؛ مرور بعدی ${formatReviewDate(outcome.mistake_next_due_at)} است.`,
+        );
       } else {
-        setFeedback('درست گفتی! 🎉');
+        setFeedback('درست گفتی! 🎉 موعد مرور این سؤال هنوز نرسیده، پس برنامهٔ ابینگهاوسش همان قبلی می‌ماند.');
       }
       if (outcome.points_awarded > 0) onPointsChanged();
     } else {
-      setFeedback('دوباره اشتباه شد؛ گزینهٔ درست را ببین. این سؤال یک هفتهٔ دیگر برمی‌گردد.');
+      setFeedback('دوباره اشتباه شد؛ گزینهٔ درست را ببین. چرخه از اول شروع می‌شود و فردا دوباره برای مرور برمی‌گردد.');
     }
   };
 
@@ -156,8 +166,9 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
         </div>
         {result && (
           <span className="exam-chip">
-            {formatFaNumber(result.total_unresolved)} اشتباه حل‌نشده
-            {resolvedCount > 0 ? ` · ${formatFaNumber(resolvedCount)} جبران در این نوبت` : ''}
+            {formatFaNumber(result.total_unresolved)} اشتباه در چرخهٔ مرور
+            {` · ${formatFaNumber(result.mastered_count ?? 0)} کاملاً یادگرفته‌شده`}
+            {resolvedCount > 0 ? ` · ${formatFaNumber(resolvedCount)} مرور موفق در این نوبت` : ''}
           </span>
         )}
       </div>
@@ -167,10 +178,10 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
       {!current ? (
         <div className="leaderboard-empty">
           <div className="empty-illustration"><Icon name="check" size={30} /></div>
-          <strong>{resolvedCount > 0 ? 'آفرین، همهٔ اشتباه‌های سررسیده را جبران کردی! 🎉' : 'اشتباه سررسیده‌ای نداری'}</strong>
+          <strong>{resolvedCount > 0 ? 'آفرین، همهٔ مرورهای سررسیدهٔ امروز را انجام دادی! 🎉' : 'اشتباه سررسیده‌ای نداری'}</strong>
           <p>
             {result && result.total_unresolved > 0
-              ? 'بقیهٔ اشتباه‌ها هنوز به موعد مرورشان نرسیده‌اند؛ یک هفته بعد از هر اشتباه، سؤال اینجا برمی‌گردد.'
+              ? `بقیهٔ اشتباه‌ها هنوز به موعد مرورشان نرسیده‌اند${result.next_due_at ? `؛ مرور بعدی ${formatReviewDate(result.next_due_at)} است` : ''}. فاصله‌ها ۱، ۳، ۷، ۱۴ و ۳۰ روزند.`
               : 'دفترت خالی است. سؤال‌های غلط و نزدهٔ آزمونک و سؤال‌های غلط یکی‌یکی و هم‌آورد خودکار اینجا ثبت می‌شوند.'}
           </p>
           <button type="button" className="button secondary-button" onClick={() => void load()}>
@@ -184,6 +195,8 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
             {' '}{current.kind === 'exam' && current.exam_title ? `${current.exam_title} · ` : `${current.subject_name} · `}
             {current.topic_title}
             {' · '}{formatFaNumber(current.wrong_count)} بار اشتباه کرده‌ای
+            {' · '}{ebbinghausStageLabel(current.stage)}
+            {' · '}موعد مرور: {formatReviewDate(current.due_at)}
             {' · '}مانده: {formatFaNumber(queue.length)} سؤال
           </small>
           <p className="question-statement"><MathText text={current.statement} /></p>

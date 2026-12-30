@@ -10,7 +10,14 @@ import {
   type PackAction,
   type PackItem,
 } from '../lib/smartReview';
-import type { MistakeRow, PointEvent, StudyData } from '../lib/types';
+import { ebbinghausStageLabel, formatReviewDate } from '../lib/ebbinghaus';
+import type {
+  CompleteTopicReviewResult,
+  DueReviewsResult,
+  MistakeRow,
+  PointEvent,
+  StudyData,
+} from '../lib/types';
 import Icon from './Icon';
 
 interface SmartReviewProps {
@@ -50,6 +57,9 @@ export default function SmartReview({
   const [extraReady, setExtraReady] = useState(false);
   const [packOpen, setPackOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [completedReviewIds, setCompletedReviewIds] = useState<string[]>([]);
+  const [pendingReviewId, setPendingReviewId] = useState<string | null>(null);
+  const [reviewMessage, setReviewMessage] = useState('');
   const today = tehranDate();
   const [manualDone, setManualDone] = useState<string[]>(() => {
     try {
@@ -65,7 +75,7 @@ export default function SmartReview({
     let cancelled = false;
     const since = addDays(today, -13);
     void (async () => {
-      const [events, mistakes, exams, attempts, duels] = await Promise.all([
+      const [events, mistakes, exams, attempts, duels, dueReviews] = await Promise.all([
         supabase
           .from('point_events')
           .select('*')
@@ -77,6 +87,7 @@ export default function SmartReview({
         supabase.from('exams').select('id').eq('is_active', true),
         supabase.from('exam_attempts').select('exam_id,created_at').eq('user_id', user.id),
         supabase.rpc('list_open_duels'),
+        supabase.rpc('get_due_reviews'),
       ]);
       if (cancelled) return;
       const attemptRows = (attempts.data ?? []) as Array<{ exam_id: string; created_at: string }>;
@@ -85,6 +96,9 @@ export default function SmartReview({
       setExtra({
         pointEvents: (events.error ? [] : events.data ?? []) as PointEvent[],
         mistakes: (mistakes.error ? [] : mistakes.data ?? []) as MistakeRow[],
+        dueTopicReviews: dueReviews.error
+          ? []
+          : ((dueReviews.data as DueReviewsResult | null)?.reviews ?? []),
         availableExams: exams.error ? 0 : examRows.filter((exam) => !attempted.has(exam.id)).length,
         examAttemptedToday: attemptRows.some((row) => tehranDate(new Date(row.created_at)) === today),
         openDuels: duels.error ? 0 : ((duels.data ?? []) as unknown[]).length,
@@ -97,7 +111,20 @@ export default function SmartReview({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id, data.logs.length, data.points?.total_points]);
 
-  const pack = useMemo(() => buildSmartPack(data, extra, today), [data, extra, today]);
+  const pack = useMemo(
+    () =>
+      buildSmartPack(
+        data,
+        {
+          ...extra,
+          dueTopicReviews: extra.dueTopicReviews.filter(
+            (review) => !completedReviewIds.includes(review.topic_id),
+          ),
+        },
+        today,
+      ),
+    [data, extra, today, completedReviewIds],
+  );
   const report = useMemo(() => buildWeeklyReport(data, extra, today), [data, extra, today]);
 
   const toggleManual = (item: PackItem) => {
@@ -115,6 +142,32 @@ export default function SmartReview({
     });
   };
 
+  const completeTopicReview = async (item: PackItem, recalled: boolean) => {
+    if (!supabase || !item.topicReview || pendingReviewId) return;
+    setPendingReviewId(item.topicReview.topic_id);
+    setReviewMessage('');
+    const { data: result, error } = await supabase.rpc('complete_topic_review', {
+      p_topic_id: item.topicReview.topic_id,
+      p_recalled: recalled,
+    });
+    setPendingReviewId(null);
+    if (error || !result) {
+      setReviewMessage('ثبت نتیجهٔ مرور انجام نشد. دوباره امتحان کن.');
+      return;
+    }
+    const outcome = result as CompleteTopicReviewResult;
+    setCompletedReviewIds((current) =>
+      current.includes(item.topicReview!.topic_id)
+        ? current
+        : [...current, item.topicReview!.topic_id],
+    );
+    setReviewMessage(
+      recalled
+        ? `آفرین! «${item.topicReview.topic_title}» به ${ebbinghausStageLabel(outcome.stage)} رفت؛ مرور بعدی ${formatReviewDate(outcome.next_due_at)} است.`
+        : `اشکالی ندارد؛ «${item.topicReview.topic_title}» از اول شروع می‌شود و فردا دوباره برای مرور برمی‌گردد.`,
+    );
+  };
+
   const runAction = (action: PackAction) => {
     setPackOpen(false);
     if (action.kind === 'mistakes') onOpenMistakes();
@@ -130,6 +183,7 @@ export default function SmartReview({
 
   const packList = (
     <div className="pack-list">
+      {reviewMessage && <div className="form-alert info-alert" role="status">{reviewMessage}</div>}
       {pack.items.map((item) => {
         const done = item.done || manualDone.includes(item.id);
         return (
@@ -147,12 +201,37 @@ export default function SmartReview({
               <strong>{item.title}</strong>
               <small>{item.detail}</small>
             </div>
-            {!done && (
+            {!done && item.topicReview ? (
+              <div className="pack-actions">
+                <button
+                  type="button"
+                  className="button primary-button pack-action"
+                  disabled={pendingReviewId === item.topicReview.topic_id}
+                  onClick={() => void completeTopicReview(item, true)}
+                >
+                  یادم بود
+                </button>
+                <button
+                  type="button"
+                  className="button secondary-button pack-action"
+                  disabled={pendingReviewId === item.topicReview.topic_id}
+                  onClick={() => void completeTopicReview(item, false)}
+                >
+                  یادم نبود
+                </button>
+                <button type="button" className="button secondary-button pack-action" onClick={() => onLogTopic(item.topicReview!.topic_id)}>
+                  ثبت مطالعه
+                </button>
+                <button type="button" className="button secondary-button pack-action" onClick={() => onOneByOne(item.topicReview!.topic_id)}>
+                  یکی‌یکی
+                </button>
+              </div>
+            ) : !done ? (
               <button type="button" className="button secondary-button pack-action" onClick={() => runAction(item.action)}>
                 {item.actionLabel}
                 <Icon name="arrow" size={14} />
               </button>
-            )}
+            ) : null}
           </div>
         );
       })}
@@ -186,7 +265,7 @@ export default function SmartReview({
       narrative.push(`«${report.neglectedTopic.topic.title}» در جریان مانده و مدتی است سراغش نرفته‌ای.`);
     }
     if (report.mistakesFixed > 0) {
-      narrative.push(`${formatFaNumber(report.mistakesFixed)} اشتباه را در دفتر اشتباه‌ها جبران کرده‌ای.`);
+      narrative.push(`${formatFaNumber(report.mistakesFixed)} مرور موفق در دفتر اشتباه‌ها انجام داده‌ای.`);
     }
     if (report.closestDegree) {
       const { context, next, remainingMinutes, remainingQuestions } = report.closestDegree;
@@ -205,7 +284,7 @@ export default function SmartReview({
     );
     suggestions.push(
       pack.dueMistakes > 0
-        ? `${formatFaNumber(pack.dueMistakes)} اشتباه سررسیده داری؛ اول هفته جبرانشان کن تا روی هم انباشته نشوند.`
+        ? `${formatFaNumber(pack.dueMistakes)} اشتباه سررسیده داری؛ در موعد ابینگهاوس مرورشان کن تا به مرحلهٔ بعد بروند.`
         : 'هر روز دست‌کم ۵ سؤال یکی‌یکی حل کن تا دفتر اشتباه‌ها و مرور فاصله‌دارت زنده بماند.',
     );
   }
@@ -301,9 +380,11 @@ export default function SmartReview({
             <span className="eyebrow">بستهٔ روزانهٔ تو</span>
             <h3>مرور هوشمند امروز</h3>
             <p className="soft-note">
-              این بسته از دادهٔ واقعی خودت ساخته شده: اشتباه‌های سررسیده، مبحث‌های در جریانِ رهاشده،
-              درس کم‌تمرین این هفته و مبحث بعدی مسیر. هر مورد که انجام شود، خودش تیک می‌خورد؛
-              اگر خواستی دستی هم می‌توانی علامتش بزنی.
+              این بسته بر اساس منحنی فراموشی ابینگهاوس چیده شده است: مطلب تازه‌خوانده‌شده اول
+              فردا، بعد ۳، ۷، ۱۴ و ۳۰ روز بعد برای مرور برمی‌گردد. اگر در موعد یادت بود، به
+              فاصلهٔ بعدی می‌رود؛ اگر یادت نبود، از مرور فردا دوباره شروع می‌شود. اشتباه‌ها هم
+              همین چرخه را دارند و موفقیت در مرور ۳۰ روزه یعنی آن سؤال کاملاً یاد گرفته شده است.
+              بعد از مرورهای سررسیده، مبحث رهاشده، درس کم‌تمرین هفته و مبحث بعدی مسیر می‌آیند.
             </p>
             {packList}
           </div>
