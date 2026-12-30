@@ -1,15 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
+import { formatFaNumber } from '../lib/dates';
+import type { Chapter, Exam, ExamAttempt, RandomQuestion, Subject, Topic } from '../lib/types';
 import Icon from './Icon';
 
 export type ExamsSubsection = 'exam' | 'onebyone';
 
 interface ExamsPageProps {
+  user: User;
+  subjects: Subject[];
+  chapters: Chapter[];
+  topics: Topic[];
   subsection: ExamsSubsection;
   onSubsectionChange: (subsection: ExamsSubsection) => void;
-  selectedTopicLabel: string | null;
+  selectedTopicId: string | null;
+  onPointsChanged: () => void;
 }
 
-export default function ExamsPage({ subsection, onSubsectionChange, selectedTopicLabel }: ExamsPageProps) {
+export default function ExamsPage({
+  user, subjects, chapters, topics, subsection, onSubsectionChange, selectedTopicId, onPointsChanged,
+}: ExamsPageProps) {
   const [active, setActive] = useState<ExamsSubsection>(subsection);
 
   useEffect(() => {
@@ -27,7 +38,7 @@ export default function ExamsPage({ subsection, onSubsectionChange, selectedTopi
         <div>
           <span className="eyebrow">سنجش و تمرین</span>
           <h1>آزمونک‌ها</h1>
-          <p>اینجا قرار است آزمونک‌ها و سؤال‌های تمرینی منتشر شوند.</p>
+          <p>آزمونک‌های تعاملی و سؤال‌های یکی‌یکی؛ هر موفقیت، امتیازش را به حسابت می‌آورد.</p>
         </div>
       </div>
 
@@ -41,31 +52,314 @@ export default function ExamsPage({ subsection, onSubsectionChange, selectedTopi
       </div>
 
       {active === 'exam' ? (
-        <div className="surface-card coming-soon-card">
-          <span className="coming-soon-badge">به‌زودی</span>
-          <div className="empty-illustration"><Icon name="target" size={30} /></div>
-          <h3>آزمونک‌ها در راه‌اند</h3>
-          <p>
-            مدیران رهنما آزمونک‌های تعاملی را همین‌جا منتشر می‌کنند. وقتی آزمونکی فعال شود،
-            می‌توانی آن را همین‌جا حل کنی و امتیازش به حساب تو اضافه می‌شود.
-          </p>
-        </div>
+        <ExamList user={user} onPointsChanged={onPointsChanged} />
       ) : (
-        <div className="surface-card coming-soon-card">
-          <span className="coming-soon-badge">به‌زودی</span>
-          <div className="empty-illustration"><Icon name="puzzle" size={30} /></div>
-          <h3>یکی یکی در راه است</h3>
-          {selectedTopicLabel && (
-            <p className="selected-topic-note">
-              مبحث انتخاب‌شده: <strong>{selectedTopicLabel}</strong>
-            </p>
-          )}
-          <p>
-            در این بخش، از بانک سؤال هر درس و مبحث، سؤال‌ها یکی‌یکی نمایش داده می‌شوند؛
-            هر پاسخ درست یک امتیاز دارد. مدیران سؤال‌ها را به‌زودی همین‌جا منتشر می‌کنند.
-          </p>
-        </div>
+        <OneByOne
+          subjects={subjects}
+          chapters={chapters}
+          topics={topics}
+          selectedTopicId={selectedTopicId}
+          onPointsChanged={onPointsChanged}
+        />
       )}
     </section>
+  );
+}
+
+function ExamList({ user, onPointsChanged }: { user: User; onPointsChanged: () => void }) {
+  const [exams, setExams] = useState<Exam[]>([]);
+  const [attempts, setAttempts] = useState<ExamAttempt[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [openExamId, setOpenExamId] = useState<string | null>(null);
+  const [result, setResult] = useState<string>('');
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const submittingRef = useRef(false);
+
+  const load = useCallback(async () => {
+    if (!supabase) return;
+    setLoading(true);
+    setError('');
+    const [examResult, attemptResult] = await Promise.all([
+      supabase.from('exams').select('*').eq('is_active', true).order('created_at', { ascending: false }),
+      supabase.from('exam_attempts').select('*').eq('user_id', user.id),
+    ]);
+    setLoading(false);
+    if (examResult.error) {
+      setError('بارگذاری آزمونک‌ها انجام نشد. دوباره امتحان کن.');
+      return;
+    }
+    setExams((examResult.data ?? []) as Exam[]);
+    setAttempts((attemptResult.data ?? []) as ExamAttempt[]);
+  }, [user.id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const openExam = exams.find((exam) => exam.id === openExamId) ?? null;
+  const attemptByExam = useMemo(
+    () => new Map(attempts.map((attempt) => [attempt.exam_id, attempt])),
+    [attempts],
+  );
+
+  useEffect(() => {
+    if (!openExam) return;
+    const onMessage = async (event: MessageEvent) => {
+      if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) return;
+      const data = event.data as { type?: unknown; score?: unknown } | null;
+      if (!data || data.type !== 'rahnama-exam-score' || typeof data.score !== 'number') return;
+      if (!supabase || submittingRef.current) return;
+      submittingRef.current = true;
+      const score = Math.round(data.score);
+      const { data: rpcData, error: rpcError } = await supabase.rpc('submit_exam_score', {
+        p_exam_id: openExam.id,
+        p_score: score,
+      });
+      submittingRef.current = false;
+      if (rpcError) {
+        setResult('ثبت نمره انجام نشد. دوباره امتحان کن.');
+        return;
+      }
+      const awarded = (rpcData as { points_awarded?: number } | null)?.points_awarded ?? 0;
+      setResult(
+        awarded > 0
+          ? `آفرین! نمره‌ات ثبت شد و ${formatFaNumber(awarded)} امتیاز به حسابت اضافه شد.`
+          : 'نمره‌ات ثبت شد. برای امتیاز بیشتر، رکورد قبلی‌ات را بشکن!',
+      );
+      onPointsChanged();
+      void load();
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [openExam, load, onPointsChanged]);
+
+  if (loading && exams.length === 0) {
+    return <div className="surface-card"><p className="empty-inline">در حال بارگذاری آزمونک‌ها…</p></div>;
+  }
+
+  return (
+    <div className="exam-section">
+      {error && <div className="form-alert error-alert" role="alert">{error}</div>}
+      {exams.length === 0 ? (
+        <div className="surface-card coming-soon-card">
+          <div className="empty-illustration"><Icon name="target" size={30} /></div>
+          <h3>هنوز آزمونکی فعال نشده است</h3>
+          <p>مدیران رهنما آزمونک‌ها را همین‌جا منتشر می‌کنند؛ وقتی آزمونکی فعال شد، بالای همین بخش یک نقطهٔ قرمز می‌بینی.</p>
+        </div>
+      ) : (
+        <div className="exam-list">
+          {exams.map((exam) => {
+            const attempt = attemptByExam.get(exam.id);
+            const isOpen = openExamId === exam.id;
+            return (
+              <article className="surface-card exam-card" key={exam.id}>
+                <div className="exam-card-head">
+                  <div>
+                    <h3>{exam.title}</h3>
+                    {exam.description && <p>{exam.description}</p>}
+                    <small>
+                      سقف امتیاز: {formatFaNumber(exam.max_points)}
+                      {attempt
+                        ? ` · بهترین نمرهٔ تو: ${formatFaNumber(attempt.score)} از ${formatFaNumber(exam.max_points)}`
+                        : ' · هنوز شرکت نکرده‌ای'}
+                    </small>
+                  </div>
+                  {!attempt && <span className="new-exam-badge">جدید</span>}
+                  <button
+                    type="button"
+                    className="button primary-button"
+                    onClick={() => {
+                      setResult('');
+                      setOpenExamId(isOpen ? null : exam.id);
+                    }}
+                  >
+                    {isOpen ? 'بستن آزمونک' : attempt ? 'تلاش دوباره' : 'شروع آزمونک'}
+                  </button>
+                </div>
+                {isOpen && (
+                  <div className="exam-runner">
+                    <iframe
+                      ref={iframeRef}
+                      title={exam.title}
+                      sandbox="allow-scripts"
+                      srcDoc={exam.html_content}
+                      className="exam-frame"
+                    />
+                    {result && <div className="form-alert success-alert" role="status">{result}</div>}
+                    <p className="soft-note">نمره در پایان آزمونک به‌صورت خودکار ثبت می‌شود؛ فقط بهبود رکوردت امتیاز تازه می‌آورد.</p>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface OneByOneProps {
+  subjects: Subject[];
+  chapters: Chapter[];
+  topics: Topic[];
+  selectedTopicId: string | null;
+  onPointsChanged: () => void;
+}
+
+function OneByOne({ subjects, chapters, topics, selectedTopicId, onPointsChanged }: OneByOneProps) {
+  const initialTopic = topics.find((topic) => topic.id === selectedTopicId) ?? null;
+  const initialChapter = initialTopic ? chapters.find((chapter) => chapter.id === initialTopic.chapter_id) : null;
+  const [subjectId, setSubjectId] = useState<string>(initialChapter?.subject_id ?? subjects[0]?.id ?? '');
+  const [topicId, setTopicId] = useState<string>(initialTopic?.id ?? '');
+  const [question, setQuestion] = useState<RandomQuestion | null>(null);
+  const [choice, setChoice] = useState<number | null>(null);
+  const [correctIndex, setCorrectIndex] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [empty, setEmpty] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!selectedTopicId) return;
+    const topic = topics.find((item) => item.id === selectedTopicId);
+    const chapter = topic ? chapters.find((item) => item.id === topic.chapter_id) : null;
+    if (topic && chapter) {
+      setSubjectId(chapter.subject_id);
+      setTopicId(topic.id);
+    }
+  }, [selectedTopicId, topics, chapters]);
+
+  const subjectTopics = useMemo(() => {
+    const chapterIds = new Set(chapters.filter((chapter) => chapter.subject_id === subjectId).map((chapter) => chapter.id));
+    return topics.filter((topic) => chapterIds.has(topic.chapter_id));
+  }, [chapters, topics, subjectId]);
+
+  const fetchQuestion = useCallback(async (forTopicId: string) => {
+    if (!supabase || !forTopicId) return;
+    setLoading(true);
+    setError('');
+    setFeedback('');
+    setChoice(null);
+    setCorrectIndex(null);
+    const { data, error: rpcError } = await supabase.rpc('get_random_question', { p_topic_id: forTopicId });
+    setLoading(false);
+    if (rpcError) {
+      setError('بارگذاری سؤال انجام نشد. دوباره امتحان کن.');
+      setQuestion(null);
+      return;
+    }
+    const rows = (data ?? []) as RandomQuestion[];
+    if (rows.length === 0) {
+      setQuestion(null);
+      setEmpty(true);
+      return;
+    }
+    setEmpty(false);
+    setQuestion(rows[0]);
+  }, []);
+
+  useEffect(() => {
+    if (topicId) void fetchQuestion(topicId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topicId]);
+
+  const answer = async (index: number) => {
+    if (!supabase || !question || choice !== null) return;
+    setChoice(index);
+    const { data, error: rpcError } = await supabase.rpc('submit_answer', {
+      p_question_id: question.id,
+      p_choice: index,
+    });
+    if (rpcError) {
+      setError('ثبت پاسخ انجام نشد. دوباره امتحان کن.');
+      setChoice(null);
+      return;
+    }
+    const result = data as { correct: boolean; correct_index: number; points_awarded: number };
+    setCorrectIndex(result.correct_index);
+    if (result.correct) {
+      setFeedback(result.points_awarded > 0 ? 'درست گفتی! یک امتیاز گرفتی. 🎉' : 'درست گفتی! امتیاز این سؤال را قبلاً گرفته بودی.');
+      if (result.points_awarded > 0) onPointsChanged();
+    } else {
+      setFeedback('این گزینه درست نبود؛ گزینهٔ درست را ببین و یکی دیگر را امتحان کن.');
+    }
+  };
+
+  return (
+    <div className="surface-card onebyone-card">
+      <div className="onebyone-selectors">
+        <label className="field-label">
+          درس
+          <select
+            value={subjectId}
+            onChange={(event) => {
+              setSubjectId(event.target.value);
+              setTopicId('');
+              setQuestion(null);
+              setEmpty(false);
+            }}
+          >
+            {subjects.map((subject) => (
+              <option key={subject.id} value={subject.id}>{subject.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field-label">
+          مبحث
+          <select value={topicId} onChange={(event) => setTopicId(event.target.value)}>
+            <option value="">یک مبحث انتخاب کن…</option>
+            {subjectTopics.map((topic) => (
+              <option key={topic.id} value={topic.id}>{topic.title}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {error && <div className="form-alert error-alert" role="alert">{error}</div>}
+
+      {!topicId ? (
+        <p className="empty-inline">درس و مبحث را انتخاب کن تا سؤال‌ها یکی‌یکی بیایند. هر پاسخ درست یک امتیاز دارد و محدودیت زمانی نداری.</p>
+      ) : loading ? (
+        <p className="empty-inline">در حال آوردن سؤال…</p>
+      ) : empty ? (
+        <div className="leaderboard-empty">
+          <div className="empty-illustration"><Icon name="puzzle" size={30} /></div>
+          <strong>هنوز سؤالی برای این مبحث ثبت نشده است</strong>
+          <p>مدیران رهنما بانک سؤال هر مبحث را به‌تدریج کامل می‌کنند.</p>
+        </div>
+      ) : question ? (
+        <div className="question-box">
+          <p className="question-statement">{question.statement}</p>
+          <div className="question-options">
+            {question.options.map((option, index) => {
+              let className = 'question-option';
+              if (choice !== null && correctIndex !== null) {
+                if (index === correctIndex) className += ' is-correct';
+                else if (index === choice) className += ' is-wrong';
+              }
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  className={className}
+                  disabled={choice !== null}
+                  onClick={() => void answer(index)}
+                >
+                  <span className="option-letter">{['الف', 'ب', 'ج', 'د'][index]}</span>
+                  {option}
+                </button>
+              );
+            })}
+          </div>
+          {feedback && <div className="form-alert info-alert" role="status">{feedback}</div>}
+          {choice !== null && (
+            <button type="button" className="button primary-button one-more-button" onClick={() => void fetchQuestion(topicId)}>
+              یکی دیگه!
+            </button>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }

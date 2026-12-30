@@ -105,3 +105,84 @@ export interface StudyData {
 }
 
 export type TabId = 'exams' | 'leaderboard' | 'account' | 'home' | 'path';
+
+// Phase 2
+export interface Exam {
+  id: string;
+  title: string;
+  description: string | null;
+  html_content: string;
+  max_points: number;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ExamAttempt {
+  id: string;
+  user_id: string;
+  exam_id: string;
+  score: number;
+  points_awarded: number;
+  created_at: string;
+}
+
+export interface Question {
+  id: string;
+  subject_id: string;
+  topic_id: string;
+  statement: string;
+  options: string[];
+  correct_index: number;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface RandomQuestion {
+  id: string;
+  statement: string;
+  options: string[];
+}
+
+export interface Challenge {
+  id: string;
+  title: string;
+  description: string | null;
+  points: number;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface RecommendedTask {
+  id: string;
+  title: string;
+  description: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+}
+
+export type MedalId = 'mostafa' | 'mirzakhani' | 'fields' | 'nobel' | 'abel';
+export type MedalTier = 'gold' | 'silver' | 'bronze';
+
+export interface MedalAward {
+  id: string;
+  user_id: string;
+  medal: MedalId;
+  tier: MedalTier;
+  period_key: string;
+  rank: number | null;
+  points: number;
+  created_at: string;
+}
+
+export interface LeaderboardPeriodEntry {
+  user_id: string;
+  display_name: string | null;
+  avatar_id: string | null;
+  points: number;
+  medal_count: number;
+}

@@ -8,6 +8,7 @@ import StreakGrid from './StreakGrid';
 import WeeklyCard from './WeeklyCard';
 import Achievements from './Achievements';
 import WeeklyGoals from './WeeklyGoals';
+import TasksCard from './TasksCard';
 
 interface DashboardProps {
   user: User;
@@ -97,20 +98,9 @@ export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewT
 
       <div className="home-frames">
         <StreakGrid logs={data.logs} subjects={data.subjects} chapters={data.chapters} topics={data.topics} />
-        <section className="surface-card challenges-card">
-          <div className="section-heading compact-heading">
-            <div>
-              <span className="eyebrow">با هم جلو می‌رویم</span>
-              <h3>چالش‌ها</h3>
-            </div>
-            <span className="coming-soon-badge">به‌زودی</span>
-          </div>
-          <div className="challenges-empty">
-            <div className="empty-illustration"><Icon name="flame" size={28} /></div>
-            <p>چالش‌های مدیران رهنما به‌زودی همین‌جا منتشر می‌شوند؛ با انجام هر چالش، امتیازش به حساب تو اضافه می‌شود.</p>
-          </div>
-        </section>
+        <TasksCard user={user} kind="challenge" onPointsChanged={onRefresh} />
         <WeeklyGoals user={user} goals={data.weeklyGoals} onChanged={onRefresh} />
+        <div className="recommended-frame"><TasksCard user={user} kind="recommended" onPointsChanged={onRefresh} /></div>
       </div>
 
       <div className="dashboard-grid">

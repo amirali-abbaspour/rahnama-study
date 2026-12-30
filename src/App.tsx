@@ -7,6 +7,7 @@ import TopicMap from './components/TopicMap';
 import SettingsPanel from './components/SettingsPanel';
 import ExamsPage, { type ExamsSubsection } from './components/ExamsPage';
 import Leaderboard from './components/Leaderboard';
+import AdminPanel from './components/AdminPanel';
 import Avatar from './components/Avatar';
 import Icon from './components/Icon';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
@@ -53,7 +54,10 @@ export default function App() {
   const [preferredTopicId, setPreferredTopicId] = useState<string | undefined>(undefined);
   const [logOpen, setLogOpen] = useState(false);
   const [examsSubsection, setExamsSubsection] = useState<ExamsSubsection>('exam');
-  const [oneByOneLabel, setOneByOneLabel] = useState<string | null>(null);
+  const [oneByOneTopicId, setOneByOneTopicId] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [hasNewExam, setHasNewExam] = useState(false);
   const [dark, setDark] = useState(() => {
     try { return window.localStorage.getItem('rahnama-theme') === 'dark'; }
     catch { return false; }
@@ -91,6 +95,35 @@ export default function App() {
   const user: User | null = session?.user ?? null;
   const { data, loading, error, refresh } = useStudyData(user);
 
+  useEffect(() => {
+    if (!supabase || !user) {
+      setIsAdmin(false);
+      setAdminOpen(false);
+      return;
+    }
+    let cancelled = false;
+    supabase.rpc('is_admin').then(({ data: adminData }) => {
+      if (!cancelled) setIsAdmin(adminData === true);
+    }, () => undefined);
+    return () => { cancelled = true; };
+  }, [user]);
+
+  const checkNewExam = async () => {
+    if (!supabase || !user) return;
+    const [examsResult, attemptsResult] = await Promise.all([
+      supabase.from('exams').select('id').eq('is_active', true),
+      supabase.from('exam_attempts').select('exam_id').eq('user_id', user.id),
+    ]);
+    if (examsResult.error) return;
+    const attempted = new Set(((attemptsResult.data ?? []) as Array<{ exam_id: string }>).map((row) => row.exam_id));
+    setHasNewExam(((examsResult.data ?? []) as Array<{ id: string }>).some((exam) => !attempted.has(exam.id)));
+  };
+
+  useEffect(() => {
+    void checkNewExam();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, activeTab]);
+
   const changeTopicStatus = async (topicId: string, status: 'done' | 'in_progress') => {
     if (!supabase) throw new Error('اتصال به پایگاه داده برقرار نیست.');
     const { error: updateError } = await supabase.rpc('set_topic_status', { p_topic_id: topicId, p_status: status });
@@ -124,6 +157,7 @@ export default function App() {
 
   const goTab = (tab: TabId) => {
     setLogOpen(false);
+    setAdminOpen(false);
     setActiveTab(tab);
   };
 
@@ -140,10 +174,11 @@ export default function App() {
           <span><strong>رهنما</strong><small>همراه مطالعه</small></span>
         </button>
         <nav className="desktop-nav" aria-label="ناوبری اصلی">
-          {navigation.map((item) => <button key={item.id} type="button" className={activeTab === item.id && !logOpen ? 'active' : ''} onClick={() => goTab(item.id)}><Icon name={item.icon} size={17}/>{item.label}</button>)}
+          {navigation.map((item) => <button key={item.id} type="button" className={activeTab === item.id && !logOpen && !adminOpen ? 'active' : ''} onClick={() => goTab(item.id)}><span className="nav-icon-wrap"><Icon name={item.icon} size={17}/>{item.id === 'exams' && hasNewExam && <i className="new-dot" aria-label="آزمونک تازه" />}</span>{item.label}</button>)}
         </nav>
         <div className="header-user">
           <span className="today-chip"><Icon name="calendar" size={15}/>{formatFaDate()}</span>
+          {isAdmin && <button type="button" className="button secondary-button admin-header-button" onClick={() => { setLogOpen(false); setAdminOpen(true); }}><Icon name="settings" size={15}/> مدیریت</button>}
           <button type="button" className="avatar-button" onClick={() => goTab('account')} title="مدیریت حساب" aria-label="مدیریت حساب"><Avatar avatarId={data.profile?.avatar_id} size={34} /></button>
         </div>
       </header>
@@ -151,7 +186,16 @@ export default function App() {
       <main className="app-main">
         {loading && data.subjects.length === 0 ? <LoadingScreen /> : null}
         {error && <div className="data-error"><span>{error}</span><button type="button" onClick={() => void refresh()}><Icon name="refresh" size={15}/> تلاش دوباره</button></div>}
-        {logOpen ? (
+        {adminOpen && isAdmin ? (
+          <AdminPanel
+            user={user}
+            subjects={data.subjects}
+            chapters={data.chapters}
+            topics={data.topics}
+            onBack={() => goTab('account')}
+            onChanged={() => { void refresh(); void checkNewExam(); }}
+          />
+        ) : logOpen ? (
           <QuickLogForm
             subjects={data.subjects}
             chapters={data.chapters}
@@ -175,13 +219,18 @@ export default function App() {
             )}
             {activeTab === 'exams' && (
               <ExamsPage
+                user={user}
+                subjects={data.subjects}
+                chapters={data.chapters}
+                topics={data.topics}
                 subsection={examsSubsection}
                 onSubsectionChange={setExamsSubsection}
-                selectedTopicLabel={oneByOneLabel}
+                selectedTopicId={oneByOneTopicId}
+                onPointsChanged={() => { void refresh(); void checkNewExam(); }}
               />
             )}
             {activeTab === 'leaderboard' && (
-              <Leaderboard onGoExams={() => { setExamsSubsection('exam'); goTab('exams'); }} />
+              <Leaderboard isAdmin={isAdmin} onGoExams={() => { setExamsSubsection('exam'); goTab('exams'); }} />
             )}
             {activeTab === 'path' && (
               <TopicMap
@@ -193,8 +242,8 @@ export default function App() {
                 excludedTopics={data.excludedTopics}
                 onStatusChange={changeTopicStatus}
                 onLogTopic={(topicId) => openLog(topicId)}
-                onOneByOne={(subjectName, chapterTitle, topicTitle) => {
-                  setOneByOneLabel([subjectName, chapterTitle, topicTitle].filter(Boolean).join(' · '));
+                onOneByOne={(topicId) => {
+                  setOneByOneTopicId(topicId);
                   setExamsSubsection('onebyone');
                   goTab('exams');
                 }}
@@ -205,6 +254,9 @@ export default function App() {
               <SettingsPanel
                 user={user}
                 profile={data.profile}
+                data={data}
+                isAdmin={isAdmin}
+                onOpenAdmin={() => setAdminOpen(true)}
                 dark={dark}
                 onToggleDark={() => setDark((value) => !value)}
                 onProfileSaved={() => void refresh()}
@@ -215,7 +267,7 @@ export default function App() {
       </main>
 
       <nav className="mobile-nav" aria-label="ناوبری اصلی">
-        {navigation.map((item) => <button key={item.id} type="button" className={activeTab === item.id && !logOpen ? 'active' : ''} onClick={() => goTab(item.id)}><Icon name={item.icon} size={20}/><span>{item.label}</span></button>)}
+        {navigation.map((item) => <button key={item.id} type="button" className={activeTab === item.id && !logOpen && !adminOpen ? 'active' : ''} onClick={() => goTab(item.id)}><span className="nav-icon-wrap"><Icon name={item.icon} size={20}/>{item.id === 'exams' && hasNewExam && <i className="new-dot" aria-label="آزمونک تازه" />}</span><span>{item.label}</span></button>)}
       </nav>
       <footer className="app-footer"><span>رهنما · قدم‌های کوچک، مسیرهای بزرگ</span><span><Icon name="lock" size={13}/> فضای شخصی تو</span></footer>
     </div>

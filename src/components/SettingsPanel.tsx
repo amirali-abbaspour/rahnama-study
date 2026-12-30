@@ -1,20 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import type { Profile } from '../lib/types';
+import type { Profile, StudyData } from '../lib/types';
 import Icon from './Icon';
 import Avatar from './Avatar';
 import { AVATARS, avatarUrl } from '../lib/avatars';
+import MedalsDegrees from './MedalsDegrees';
 
 interface SettingsPanelProps {
   user: User;
   profile: Profile | null;
+  data: StudyData;
+  isAdmin: boolean;
+  onOpenAdmin: () => void;
   dark: boolean;
   onToggleDark: () => void;
   onProfileSaved: () => void;
 }
 
-export default function SettingsPanel({ user, profile, dark, onToggleDark, onProfileSaved }: SettingsPanelProps) {
+export default function SettingsPanel({ user, profile, data, isAdmin, onOpenAdmin, dark, onToggleDark, onProfileSaved }: SettingsPanelProps) {
   const [name, setName] = useState(profile?.display_name ?? '');
   const [goal, setGoal] = useState(profile?.daily_goal ?? '');
   const [group, setGroup] = useState(profile?.dorm_group ?? '');
@@ -95,6 +99,21 @@ export default function SettingsPanel({ user, profile, dark, onToggleDark, onPro
           <p>این فضا متعلق به توست؛ هر چیزی را مطابق نیازت تغییر بده.</p>
         </div>
       </div>
+
+
+      {isAdmin && (
+        <section className="surface-card settings-card admin-entry-card">
+          <div className="settings-section-heading">
+            <span className="settings-icon"><Icon name="settings" /></span>
+            <div><h3>مدیریت رهنما</h3><p>تو مدیر هستی؛ آزمونک، سؤال، چالش و برنامهٔ پیشنهادی را از پنل مدیریت منتشر کن.</p></div>
+          </div>
+          <button type="button" className="button primary-button" onClick={onOpenAdmin}>
+            ورود به پنل مدیریت <Icon name="arrow" size={16} />
+          </button>
+        </section>
+      )}
+
+      <MedalsDegrees user={user} data={data} displayName={profile?.display_name?.trim() || user.email?.split('@')[0] || 'کاربر رهنما'} />
 
       <form className="surface-card settings-card" onSubmit={saveProfile}>
         <div className="settings-section-heading"><span className="settings-icon"><Icon name="user" /></span><div><h3>اطلاعات و هدف</h3><p>هدف روزانه باید به انتخاب خودت باشد.</p></div></div>

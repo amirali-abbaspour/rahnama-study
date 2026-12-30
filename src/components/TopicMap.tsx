@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Chapter, ExcludedTopic, StudyLog, Subject, SubjectSlug, Topic, TopicProgress } from '../lib/types';
 import { formatFaNumber, formatDuration } from '../lib/dates';
+import { degreeForTotals, topicTotals } from '../lib/degrees';
 import Icon from './Icon';
 
 interface TopicMapProps {
@@ -12,7 +13,7 @@ interface TopicMapProps {
   excludedTopics: ExcludedTopic[];
   onStatusChange: (topicId: string, status: 'done' | 'in_progress') => Promise<void>;
   onLogTopic: (topicId: string) => void;
-  onOneByOne: (subjectName: string, chapterTitle: string, topicTitle: string) => void;
+  onOneByOne: (topicId: string) => void;
   onToggleExcluded: (topicIds: string[], exclude: boolean) => Promise<void>;
 }
 
@@ -144,8 +145,9 @@ export default function TopicMap({
                         const state = progressMap.get(topic.id)?.status ?? 'not_started';
                         const excluded = excludedSet.has(topic.id);
                         const menuOpen = menuTopicId === topic.id;
-                        const topicLogs = logs.filter((log) => log.topic_id === topic.id);
-                        const topicMinutes = topicLogs.reduce((sum, log) => sum + log.study_minutes + log.practice_minutes, 0);
+                        const totals = topicTotals(logs, topic.id);
+                        const topicMinutes = totals.minutes;
+                        const degree = degreeForTotals(totals.minutes, totals.questions);
                         return (
                           <div className={`path-topic ${excluded ? 'is-excluded' : ''}`} key={topic.id}>
                             <button
@@ -158,6 +160,7 @@ export default function TopicMap({
                                 {state === 'done' ? <Icon name="check" size={14} /> : state === 'in_progress' ? <span className="state-dot" /> : <span className="state-empty" />}
                               </span>
                               <span className="path-topic-title">{topic.title}</span>
+                              {degree && <span className="degree-badge">🎓 {degree.title}</span>}
                               {excluded && <span className="excluded-badge">حذف‌شده از بودجه‌بندی</span>}
                             </button>
 
@@ -170,7 +173,7 @@ export default function TopicMap({
                                   <button
                                     type="button"
                                     className="button secondary-button"
-                                    onClick={() => onOneByOne(subject?.name ?? '', chapter.title, topic.title)}
+                                    onClick={() => onOneByOne(topic.id)}
                                   >
                                     <Icon name="puzzle" size={15} /> یکی یکی
                                   </button>
