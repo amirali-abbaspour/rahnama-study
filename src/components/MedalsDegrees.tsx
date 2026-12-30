@@ -31,19 +31,10 @@ export const TIER_NAMES: Record<MedalTier, string> = {
 const MEDAL_ORDER: MedalId[] = ['fields', 'abel', 'nobel', 'mirzakhani', 'mostafa'];
 const TIER_ORDER: MedalTier[] = ['gold', 'silver', 'bronze'];
 
-export function MedalIcon({ tier, locked }: { tier: MedalTier; locked?: boolean }) {
+export function MedalIcon({ medal, tier, locked }: { medal: MedalId; tier: MedalTier; locked?: boolean }) {
   return (
     <span className={`medal-icon medal-${tier} ${locked ? 'is-locked' : ''}`} aria-hidden="true">
-      <svg viewBox="0 0 48 56" width="44" height="52">
-        <path d="M17 2h6l3 12-4 3z" className="medal-ribbon medal-ribbon-a" />
-        <path d="M31 2h-6l-3 12 4 3z" className="medal-ribbon medal-ribbon-b" />
-        <circle cx="24" cy="36" r="16" className="medal-disc" />
-        <circle cx="24" cy="36" r="11.5" className="medal-disc-inner" />
-        <path
-          d="M24 28.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z"
-          className="medal-star"
-        />
-      </svg>
+      <img src={`${import.meta.env.BASE_URL}medals/${medal}.jpg?v=1`} alt="" loading="lazy" />
     </span>
   );
 }
@@ -116,7 +107,7 @@ export default function MedalsDegrees({ user, data, displayName }: MedalsDegrees
                             : `${TIER_NAMES[tier]}: هنوز نگرفته‌ای`
                         }
                       >
-                        <MedalIcon tier={tier} locked={tierAwards.length === 0} />
+                        <MedalIcon medal={medalId} tier={tier} locked={tierAwards.length === 0} />
                         <small>
                           {TIER_NAMES[tier]}
                           {tierAwards.length > 0 && ` ×${formatFaNumber(tierAwards.length)}`}
