@@ -45,6 +45,28 @@ export interface Profile {
   display_name: string | null;
   daily_goal: string | null;
   dorm_group: string | null;
+  avatar_id: string | null;
+}
+
+export interface WeeklyGoal {
+  id: string;
+  user_id: string;
+  weekday: number;
+  title: string;
+  is_done: boolean;
+  created_at: string;
+}
+
+export interface ExcludedTopic {
+  user_id: string;
+  topic_id: string;
+  created_at: string;
+}
+
+export interface LeaderboardEntry {
+  display_name: string | null;
+  avatar_id: string | null;
+  total_points: number;
 }
 
 export interface UserPoints {
@@ -78,6 +100,8 @@ export interface StudyData {
   points: UserPoints | null;
   achievements: Achievement[];
   userAchievements: UserAchievement[];
+  weeklyGoals: WeeklyGoal[];
+  excludedTopics: ExcludedTopic[];
 }
 
-export type TabId = 'home' | 'log' | 'topics' | 'progress' | 'settings';
+export type TabId = 'exams' | 'leaderboard' | 'account' | 'home' | 'path';

@@ -13,6 +13,8 @@ const emptyData: StudyData = {
   points: null,
   achievements: [],
   userAchievements: [],
+  weeklyGoals: [],
+  excludedTopics: [],
 };
 
 export function useStudyData(user: User | null) {
@@ -38,9 +40,11 @@ export function useStudyData(user: User | null) {
       supabase.from('user_points').select('*').eq('user_id', user.id).maybeSingle(),
       supabase.from('achievements').select('*'),
       supabase.from('user_achievements').select('achievement_id,earned_at').eq('user_id', user.id),
+      supabase.from('weekly_goals').select('*').eq('user_id', user.id).order('created_at'),
+      supabase.from('excluded_topics').select('*').eq('user_id', user.id),
     ]);
 
-    const failed = results.find((result) => result.error);
+    const failed = results.slice(0, 9).find((result) => result.error);
     if (failed?.error) {
       setError(failed.error.message);
       setLoading(false);
@@ -57,6 +61,8 @@ export function useStudyData(user: User | null) {
       points: (results[6].data ?? null) as StudyData['points'],
       achievements: (results[7].data ?? []) as StudyData['achievements'],
       userAchievements: (results[8].data ?? []) as StudyData['userAchievements'],
+      weeklyGoals: (results[9].error ? [] : results[9].data ?? []) as StudyData['weeklyGoals'],
+      excludedTopics: (results[10].error ? [] : results[10].data ?? []) as StudyData['excludedTopics'],
     });
     setLoading(false);
   }, [user]);

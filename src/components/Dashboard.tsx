@@ -7,6 +7,7 @@ import Icon from './Icon';
 import StreakGrid from './StreakGrid';
 import WeeklyCard from './WeeklyCard';
 import Achievements from './Achievements';
+import WeeklyGoals from './WeeklyGoals';
 
 interface DashboardProps {
   user: User;
@@ -14,9 +15,10 @@ interface DashboardProps {
   onNavigate: (tab: TabId) => void;
   onRefresh: () => void;
   onReviewTopic: (topicId: string) => void;
+  onLog: () => void;
 }
 
-export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewTopic }: DashboardProps) {
+export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewTopic, onLog }: DashboardProps) {
   const [goal, setGoal] = useState(data.profile?.daily_goal ?? '');
   const [goalEditing, setGoalEditing] = useState(!data.profile?.daily_goal);
   const [goalBusy, setGoalBusy] = useState(false);
@@ -90,19 +92,36 @@ export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewT
           {goalMessage && <small className="goal-message">{goalMessage}</small>}
         </div>
         <div className="hero-panel-art" aria-hidden="true"><div className="art-circle circle-a"/><div className="art-circle circle-b"/><div className="art-book"><Icon name="book" size={43}/></div><span className="art-star star-a">✦</span><span className="art-star star-b">✧</span></div>
-        <button type="button" className="button hero-log-button" onClick={() => onNavigate('log')}><Icon name="plus" size={19} /> ثبت مطالعه</button>
+        <button type="button" className="button hero-log-button" onClick={onLog}><Icon name="plus" size={19} /> ثبت مطالعه</button>
       </section>
+
+      <div className="home-frames">
+        <StreakGrid logs={data.logs} subjects={data.subjects} chapters={data.chapters} topics={data.topics} />
+        <section className="surface-card challenges-card">
+          <div className="section-heading compact-heading">
+            <div>
+              <span className="eyebrow">با هم جلو می‌رویم</span>
+              <h3>چالش‌ها</h3>
+            </div>
+            <span className="coming-soon-badge">به‌زودی</span>
+          </div>
+          <div className="challenges-empty">
+            <div className="empty-illustration"><Icon name="flame" size={28} /></div>
+            <p>چالش‌های مدیران رهنما به‌زودی همین‌جا منتشر می‌شوند؛ با انجام هر چالش، امتیازش به حساب تو اضافه می‌شود.</p>
+          </div>
+        </section>
+        <WeeklyGoals user={user} goals={data.weeklyGoals} onChanged={onRefresh} />
+      </div>
 
       <div className="dashboard-grid">
         <div className="dashboard-main-column">
-          <StreakGrid logs={data.logs} />
           {reviewSuggestions.length > 0 && <section className="surface-card review-card">
             <div className="section-heading compact-heading"><div><span className="eyebrow">مرور فاصله‌دار</span><h3>وقت یک مرور کوتاه رسیده</h3></div><span className="review-spark">✦</span></div>
             <p>چند روز از تکمیل این مبحث گذشته؛ دو سؤال مرور می‌تواند کمک کند آموخته‌هایت ماندگارتر شوند.</p>
             {reviewSuggestions.map(({ topic, completedDay }) => <div className="review-row" key={topic.id}><div><strong>{topic.title}</strong><small>تکمیل‌شده در {completedDay}</small></div><button type="button" className="button secondary-button" onClick={() => onReviewTopic(topic.id)}>۲ سؤال مرور کن <Icon name="arrow" size={15}/></button></div>)}
           </section>}
           <section className="surface-card subject-progress-card">
-            <div className="section-heading compact-heading"><div><span className="eyebrow">نقشهٔ کلی یادگیری</span><h3>مسیر درس‌ها</h3></div><button type="button" className="text-button" onClick={() => onNavigate('topics')}>دیدن همهٔ مباحث <Icon name="arrow" size={15}/></button></div>
+            <div className="section-heading compact-heading"><div><span className="eyebrow">نقشهٔ کلی یادگیری</span><h3>مسیر درس‌ها</h3></div><button type="button" className="text-button" onClick={() => onNavigate('path')}>دیدن همهٔ مباحث <Icon name="arrow" size={15}/></button></div>
             <div className="subject-progress-list">
               {subjectStats.map((subject) => (
                 <div className="subject-progress-row" key={subject.id}>
@@ -131,7 +150,7 @@ export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewT
           <section className="surface-card recent-card">
             <div className="section-heading compact-heading"><div><span className="eyebrow">قدم‌های اخیر</span><h3>آخرین ثبت‌ها</h3></div><Icon name="clock" size={19}/></div>
             {recentLogs.length === 0 ? (
-              <div className="recent-empty"><span>☀</span><strong>شروع مسیر با توست</strong><p>اولین ثبتت را انجام بده؛ قرار نیست از همان اول همه‌چیز کامل باشد.</p><button className="text-button" type="button" onClick={() => onNavigate('log')}>ثبت اولین مطالعه <Icon name="arrow" size={15}/></button></div>
+              <div className="recent-empty"><span>☀</span><strong>شروع مسیر با توست</strong><p>اولین ثبتت را انجام بده؛ قرار نیست از همان اول همه‌چیز کامل باشد.</p><button className="text-button" type="button" onClick={onLog}>ثبت اولین مطالعه <Icon name="arrow" size={15}/></button></div>
             ) : (
               <div className="recent-list">{recentLogs.map((log) => {
                 const topic = topicsById.get(log.topic_id);

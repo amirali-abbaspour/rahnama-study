@@ -3,6 +3,8 @@ import type { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { Profile } from '../lib/types';
 import Icon from './Icon';
+import Avatar from './Avatar';
+import { AVATARS, avatarUrl } from '../lib/avatars';
 
 interface SettingsPanelProps {
   user: User;
@@ -22,6 +24,7 @@ export default function SettingsPanel({ user, profile, dark, onToggleDark, onPro
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteText, setDeleteText] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState<string | null>(null);
 
   useEffect(() => {
     setName(profile?.display_name ?? '');
@@ -40,11 +43,32 @@ export default function SettingsPanel({ user, profile, dark, onToggleDark, onPro
       display_name: name.trim() || null,
       daily_goal: goal.trim() || null,
       dorm_group: group.trim() || null,
+      avatar_id: profile?.avatar_id ?? null,
     });
     setBusy(false);
     if (saveError) setError(saveError.message);
     else {
-      setMessage('تنظیماتت ذخیره شد. هدف، انتخاب خودت است و هر وقت خواستی می‌توانی عوضش کنی.');
+      setMessage('اطلاعات حسابت ذخیره شد. هدف، انتخاب خودت است و هر وقت خواستی می‌توانی عوضش کنی.');
+      onProfileSaved();
+    }
+  };
+
+  const chooseAvatar = async (avatarId: string) => {
+    if (!supabase) return;
+    setAvatarBusy(avatarId);
+    setMessage('');
+    setError('');
+    const { error: avatarError } = await supabase.from('profiles').upsert({
+      id: user.id,
+      display_name: profile?.display_name ?? null,
+      daily_goal: profile?.daily_goal ?? null,
+      dorm_group: profile?.dorm_group ?? null,
+      avatar_id: avatarId,
+    });
+    setAvatarBusy(null);
+    if (avatarError) setError('ذخیرهٔ آواتار انجام نشد. دوباره امتحان کن.');
+    else {
+      setMessage('آواتارت ذخیره شد؛ در چند چند هم با همین دیده می‌شوی.');
       onProfileSaved();
     }
   };
@@ -67,7 +91,7 @@ export default function SettingsPanel({ user, profile, dark, onToggleDark, onPro
       <div className="page-title-row">
         <div>
           <span className="eyebrow">فضای شخصی تو</span>
-          <h1>تنظیمات</h1>
+          <h1>مدیریت حساب</h1>
           <p>این فضا متعلق به توست؛ هر چیزی را مطابق نیازت تغییر بده.</p>
         </div>
       </div>
@@ -77,11 +101,40 @@ export default function SettingsPanel({ user, profile, dark, onToggleDark, onPro
         <label className="field-label">نام نمایشی<input value={name} onChange={(event) => setName(event.target.value)} placeholder="نام دلخواه" /></label>
         <label className="field-label">هدف روزانهٔ من<input value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="مثلاً: امروز ۱۰ سؤال ریاضی حل کنم" maxLength={140} /></label>
         <label className="field-label">خوابگاه / گروه (اختیاری)<input value={group} onChange={(event) => setGroup(event.target.value)} placeholder="نام خوابگاه یا گروه" maxLength={80} /></label>
-        <div className="settings-note"><Icon name="lock" size={16} /> نام گروه فقط در پروفایل خصوصی تو ذخیره می‌شود؛ در این نسخه رتبه‌بندی یا نمایش گروهی فعال نیست.</div>
+        <div className="settings-note"><Icon name="lock" size={16} /> نام گروه فقط در پروفایل خصوصی تو ذخیره می‌شود و برای دیگران نمایش داده نمی‌شود.</div>
         {message && <div className="form-alert success-alert" role="status">{message}</div>}
         {error && <div className="form-alert error-alert" role="alert">{error}</div>}
         <div className="settings-actions"><span className="subtle-caption">حساب: {user.email}</span><button className="button primary-button" type="submit" disabled={busy}>{busy ? 'در حال ذخیره…' : 'ذخیرهٔ تغییرات'} <Icon name="check" size={17} /></button></div>
       </form>
+
+      <section className="surface-card settings-card">
+        <div className="settings-section-heading">
+          <Avatar avatarId={profile?.avatar_id} size={43} />
+          <div><h3>آواتار من</h3><p>یکی از چهره‌های علمی را برای حسابت انتخاب کن؛ در چند چند هم با همین دیده می‌شوی.</p></div>
+        </div>
+        {(['ایرانی', 'خارجی'] as const).map((groupName) => (
+          <div className="avatar-group" key={groupName}>
+            <h4>دانشمندان {groupName}</h4>
+            <div className="avatar-picker-grid">
+              {AVATARS.filter((avatar) => avatar.group === groupName).map((avatar) => (
+                <button
+                  key={avatar.id}
+                  type="button"
+                  className={`avatar-choice ${profile?.avatar_id === avatar.id ? 'selected' : ''}`}
+                  onClick={() => void chooseAvatar(avatar.id)}
+                  disabled={avatarBusy !== null}
+                  aria-pressed={profile?.avatar_id === avatar.id}
+                  title={avatar.name}
+                >
+                  <img src={avatarUrl(avatar)} alt={avatar.name} width={64} height={64} loading="lazy" />
+                  <span>{avatar.name}</span>
+                  {profile?.avatar_id === avatar.id && <i className="selected-check"><Icon name="check" size={13} /></i>}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
 
       <section className="surface-card settings-card">
         <div className="settings-section-heading"><span className="settings-icon"><Icon name={dark ? 'moon' : 'sun'} /></span><div><h3>ظاهر برنامه</h3><p>نمایی را انتخاب کن که مطالعه با آن برایت راحت‌تر است.</p></div></div>
@@ -91,9 +144,8 @@ export default function SettingsPanel({ user, profile, dark, onToggleDark, onPro
       <section className="surface-card settings-card privacy-card">
         <div className="settings-section-heading"><span className="settings-icon"><Icon name="lock" /></span><div><h3>حریم خصوصی</h3><p>داده‌ها به‌صورت پیش‌فرض فقط برای خودت قابل مشاهده‌اند.</p></div></div>
         <ul className="privacy-list">
-          <li><Icon name="check" size={17} /> دانشجوی دیگر نمی‌تواند ثبت‌ها یا پیشرفت تو را بخواند.</li>
+          <li><Icon name="check" size={17} /> دانشجوی دیگر نمی‌تواند ثبت‌ها یا پیشرفت تو را بخواند؛ فقط نام نمایشی، آواتار و مجموع امتیازت در چند چند دیده می‌شود.</li>
           <li><Icon name="check" size={17} /> معلم یا مسئول آموزشی دسترسی پیش‌فرض ندارد.</li>
-          <li><Icon name="check" size={17} /> هیچ جدول رتبه‌بندی فردی در این نسخه وجود ندارد.</li>
         </ul>
       </section>
 

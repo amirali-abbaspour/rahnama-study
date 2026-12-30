@@ -5,21 +5,21 @@ import Dashboard from './components/Dashboard';
 import QuickLogForm from './components/QuickLogForm';
 import TopicMap from './components/TopicMap';
 import SettingsPanel from './components/SettingsPanel';
-import StreakGrid from './components/StreakGrid';
-import WeeklyCard from './components/WeeklyCard';
-import Achievements from './components/Achievements';
+import ExamsPage, { type ExamsSubsection } from './components/ExamsPage';
+import Leaderboard from './components/Leaderboard';
+import Avatar from './components/Avatar';
 import Icon from './components/Icon';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { useStudyData } from './lib/useStudyData';
 import { tehranDate } from './lib/dates';
 import type { TabId } from './lib/types';
 
-const navigation: { id: TabId; label: string; icon: 'home' | 'plus' | 'book' | 'chart' | 'settings' }[] = [
-  { id: 'home', label: 'داشبورد', icon: 'home' },
-  { id: 'log', label: 'ثبت مطالعه', icon: 'plus' },
-  { id: 'topics', label: 'مباحث', icon: 'book' },
-  { id: 'progress', label: 'گزارش‌ها', icon: 'chart' },
-  { id: 'settings', label: 'تنظیمات', icon: 'settings' },
+const navigation: { id: TabId; label: string; icon: 'home' | 'target' | 'book' | 'trophy' | 'user' }[] = [
+  { id: 'exams', label: 'آزمونک‌ها', icon: 'target' },
+  { id: 'leaderboard', label: 'چند چند', icon: 'trophy' },
+  { id: 'account', label: 'مدیریت حساب', icon: 'user' },
+  { id: 'home', label: 'خانه', icon: 'home' },
+  { id: 'path', label: 'مسیر', icon: 'book' },
 ];
 
 function ConfigurationScreen() {
@@ -51,6 +51,9 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [preferredTopicId, setPreferredTopicId] = useState<string | undefined>(undefined);
+  const [logOpen, setLogOpen] = useState(false);
+  const [examsSubsection, setExamsSubsection] = useState<ExamsSubsection>('exam');
+  const [oneByOneLabel, setOneByOneLabel] = useState<string | null>(null);
   const [dark, setDark] = useState(() => {
     try { return window.localStorage.getItem('rahnama-theme') === 'dark'; }
     catch { return false; }
@@ -95,6 +98,35 @@ export default function App() {
     await refresh();
   };
 
+  const toggleExcluded = async (topicIds: string[], exclude: boolean) => {
+    if (!supabase || !user) throw new Error('اتصال به پایگاه داده برقرار نیست.');
+    if (exclude) {
+      const rows = topicIds.map((topicId) => ({ user_id: user.id, topic_id: topicId }));
+      const { error: insertError } = await supabase
+        .from('excluded_topics')
+        .upsert(rows, { onConflict: 'user_id,topic_id', ignoreDuplicates: true });
+      if (insertError) throw new Error(insertError.message);
+    } else {
+      const { error: deleteError } = await supabase
+        .from('excluded_topics')
+        .delete()
+        .eq('user_id', user.id)
+        .in('topic_id', topicIds);
+      if (deleteError) throw new Error(deleteError.message);
+    }
+    await refresh();
+  };
+
+  const openLog = (topicId?: string) => {
+    setPreferredTopicId(topicId);
+    setLogOpen(true);
+  };
+
+  const goTab = (tab: TabId) => {
+    setLogOpen(false);
+    setActiveTab(tab);
+  };
+
   if (!isSupabaseConfigured) return <ConfigurationScreen />;
   if (!authReady) return <LoadingScreen />;
   if (!user) return <AuthScreen />;
@@ -103,31 +135,87 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <button type="button" className="brand-lockup" onClick={() => setActiveTab('home')} aria-label="رفتن به داشبورد">
+        <button type="button" className="brand-lockup" onClick={() => goTab('home')} aria-label="رفتن به خانه">
           <span className="brand-mark"><Icon name="book" size={21}/></span>
           <span><strong>رهنما</strong><small>همراه مطالعه</small></span>
         </button>
         <nav className="desktop-nav" aria-label="ناوبری اصلی">
-          {navigation.map((item) => <button key={item.id} type="button" className={activeTab === item.id ? 'active' : ''} onClick={() => setActiveTab(item.id)}><Icon name={item.icon} size={17}/>{item.label}</button>)}
+          {navigation.map((item) => <button key={item.id} type="button" className={activeTab === item.id && !logOpen ? 'active' : ''} onClick={() => goTab(item.id)}><Icon name={item.icon} size={17}/>{item.label}</button>)}
         </nav>
         <div className="header-user">
           <span className="today-chip"><Icon name="calendar" size={15}/>{tehranDate()}</span>
-          <button type="button" className="avatar-button" onClick={() => setActiveTab('settings')} title="تنظیمات حساب"><Icon name="user" size={19}/></button>
+          <button type="button" className="avatar-button" onClick={() => goTab('account')} title="مدیریت حساب" aria-label="مدیریت حساب"><Avatar avatarId={data.profile?.avatar_id} size={34} /></button>
         </div>
       </header>
 
       <main className="app-main">
         {loading && data.subjects.length === 0 ? <LoadingScreen /> : null}
         {error && <div className="data-error"><span>{error}</span><button type="button" onClick={() => void refresh()}><Icon name="refresh" size={15}/> تلاش دوباره</button></div>}
-        {activeTab === 'home' && <Dashboard user={user} data={data} onNavigate={setActiveTab} onRefresh={() => void refresh()} onReviewTopic={(topicId) => { setPreferredTopicId(topicId); setActiveTab('log'); }} />}
-        {activeTab === 'log' && <QuickLogForm subjects={data.subjects} chapters={data.chapters} topics={data.topics} profile={data.profile} initialTopicId={preferredTopicId ?? data.logs[0]?.topic_id} onSaved={() => { setPreferredTopicId(undefined); void refresh(); }} onCancel={() => { setPreferredTopicId(undefined); setActiveTab('home'); }} />}
-        {activeTab === 'topics' && <TopicMap subjects={data.subjects} chapters={data.chapters} topics={data.topics} progress={data.progress} logs={data.logs} onStatusChange={changeTopicStatus} />}
-        {activeTab === 'progress' && <section className="reports-page"><div className="page-title-row"><div><span className="eyebrow">به مسیرت نگاه کن</span><h1>گزارش پیشرفت</h1><p>آمار برای شناختن مسیر است، نه قضاوت‌کردن خودت.</p></div></div><StreakGrid logs={data.logs}/><WeeklyCard logs={data.logs} progress={data.progress}/><Achievements achievements={data.achievements} earned={data.userAchievements}/></section>}
-        {activeTab === 'settings' && <SettingsPanel user={user} profile={data.profile} dark={dark} onToggleDark={() => setDark((value) => !value)} onProfileSaved={() => void refresh()} />}
+        {logOpen ? (
+          <QuickLogForm
+            subjects={data.subjects}
+            chapters={data.chapters}
+            topics={data.topics}
+            profile={data.profile}
+            initialTopicId={preferredTopicId ?? data.logs[0]?.topic_id}
+            onSaved={() => { setPreferredTopicId(undefined); void refresh(); }}
+            onCancel={() => { setPreferredTopicId(undefined); setLogOpen(false); }}
+          />
+        ) : (
+          <>
+            {activeTab === 'home' && (
+              <Dashboard
+                user={user}
+                data={data}
+                onNavigate={goTab}
+                onRefresh={() => void refresh()}
+                onReviewTopic={(topicId) => openLog(topicId)}
+                onLog={() => openLog()}
+              />
+            )}
+            {activeTab === 'exams' && (
+              <ExamsPage
+                subsection={examsSubsection}
+                onSubsectionChange={setExamsSubsection}
+                selectedTopicLabel={oneByOneLabel}
+              />
+            )}
+            {activeTab === 'leaderboard' && (
+              <Leaderboard onGoExams={() => { setExamsSubsection('exam'); goTab('exams'); }} />
+            )}
+            {activeTab === 'path' && (
+              <TopicMap
+                subjects={data.subjects}
+                chapters={data.chapters}
+                topics={data.topics}
+                progress={data.progress}
+                logs={data.logs}
+                excludedTopics={data.excludedTopics}
+                onStatusChange={changeTopicStatus}
+                onLogTopic={(topicId) => openLog(topicId)}
+                onOneByOne={(subjectName, chapterTitle, topicTitle) => {
+                  setOneByOneLabel([subjectName, chapterTitle, topicTitle].filter(Boolean).join(' · '));
+                  setExamsSubsection('onebyone');
+                  goTab('exams');
+                }}
+                onToggleExcluded={toggleExcluded}
+              />
+            )}
+            {activeTab === 'account' && (
+              <SettingsPanel
+                user={user}
+                profile={data.profile}
+                dark={dark}
+                onToggleDark={() => setDark((value) => !value)}
+                onProfileSaved={() => void refresh()}
+              />
+            )}
+          </>
+        )}
       </main>
 
       <nav className="mobile-nav" aria-label="ناوبری اصلی">
-        {navigation.map((item) => <button key={item.id} type="button" className={activeTab === item.id ? 'active' : ''} onClick={() => setActiveTab(item.id)}><Icon name={item.icon} size={20}/><span>{item.label}</span></button>)}
+        {navigation.map((item) => <button key={item.id} type="button" className={activeTab === item.id && !logOpen ? 'active' : ''} onClick={() => goTab(item.id)}><Icon name={item.icon} size={20}/><span>{item.label}</span></button>)}
       </nav>
       <footer className="app-footer"><span>رهنما · قدم‌های کوچک، مسیرهای بزرگ</span><span><Icon name="lock" size={13}/> فضای شخصی تو</span></footer>
     </div>
