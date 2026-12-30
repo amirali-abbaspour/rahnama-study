@@ -7,6 +7,7 @@ import Avatar from './Avatar';
 import { AVATARS, avatarUrl } from '../lib/avatars';
 import MedalsDegrees from './MedalsDegrees';
 import ShareCard from './ShareCard';
+import { useAmbientMusic } from '../lib/ambientMusic';
 
 interface SettingsPanelProps {
   user: User;
@@ -30,6 +31,7 @@ export default function SettingsPanel({ user, profile, data, isAdmin, onOpenAdmi
   const [deleteText, setDeleteText] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState<string | null>(null);
+  const music = useAmbientMusic();
 
   useEffect(() => {
     setName(profile?.display_name ?? '');
@@ -161,6 +163,11 @@ export default function SettingsPanel({ user, profile, data, isAdmin, onOpenAdmi
       <section className="surface-card settings-card">
         <div className="settings-section-heading"><span className="settings-icon"><Icon name={dark ? 'moon' : 'sun'} /></span><div><h3>ظاهر برنامه</h3><p>نمایی را انتخاب کن که مطالعه با آن برایت راحت‌تر است.</p></div></div>
         <div className="theme-row"><div><strong>{dark ? 'حالت تیره' : 'حالت روشن'}</strong><small>این انتخاب فقط روی همین مرورگر ذخیره می‌شود.</small></div><button type="button" className={`toggle-switch ${dark ? 'on' : ''}`} onClick={onToggleDark} aria-label="تغییر حالت روشن و تیره"><i /></button></div>
+      </section>
+
+      <section className="surface-card settings-card">
+        <div className="settings-section-heading"><span className="settings-icon"><Icon name="music" /></span><div><h3>موسیقی پس‌زمینهٔ آرام</h3><p>یک موسیقی ملایم هنگام مطالعه پخش می‌شود؛ هر وقت خواستی قطعش کن.</p></div></div>
+        <div className="theme-row"><div><strong>{music.enabled ? 'موسیقی روشن است' : 'موسیقی خاموش است'}</strong><small>این انتخاب فقط روی همین مرورگر ذخیره می‌شود و با دکمهٔ شناور موسیقی همگام است.</small></div><button type="button" className={`toggle-switch ${music.enabled ? 'on' : ''}`} onClick={music.toggle} aria-label="موسیقی پس‌زمینهٔ آرام" aria-pressed={music.enabled}><i /></button></div>
       </section>
 
       <section className="surface-card settings-card privacy-card">

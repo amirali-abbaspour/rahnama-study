@@ -13,7 +13,27 @@ import Icon from './components/Icon';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { useStudyData } from './lib/useStudyData';
 import { formatFaDate } from './lib/dates';
+import { useAmbientMusic } from './lib/ambientMusic';
 import type { TabId } from './lib/types';
+
+/** دکمهٔ شناور موسیقی پس‌زمینه؛ در همهٔ بخش‌ها دیده می‌شود و بالای ناوبری موبایل می‌نشیند. */
+function MusicToggle() {
+  const { enabled, playing, toggle } = useAmbientMusic();
+  return (
+    <button
+      type="button"
+      className={`music-toggle ${enabled ? 'is-on' : 'is-off'} ${playing ? 'is-playing' : ''}`}
+      onClick={toggle}
+      aria-label="موسیقی پس‌زمینه"
+      aria-pressed={enabled}
+      title={enabled ? 'قطع موسیقی پس‌زمینه' : 'پخش موسیقی پس‌زمینه'}
+    >
+      <Icon name="music" size={19} />
+      {!enabled && <i className="music-toggle-slash" aria-hidden="true" />}
+      <span className="music-toggle-label">{enabled ? 'موسیقی روشن' : 'موسیقی خاموش'}</span>
+    </button>
+  );
+}
 
 const navigation: { id: TabId; label: string; icon: 'home' | 'target' | 'book' | 'trophy' | 'user' }[] = [
   { id: 'home', label: 'خانه', icon: 'home' },
@@ -277,6 +297,7 @@ export default function App() {
         {navigation.map((item) => <button key={item.id} type="button" className={activeTab === item.id && !logOpen && !adminOpen ? 'active' : ''} onClick={() => goTab(item.id)}><span className="nav-icon-wrap"><Icon name={item.icon} size={20}/>{item.id === 'exams' && hasNewExam && <i className="new-dot" aria-label="آزمونک تازه" />}</span><span>{item.label}</span></button>)}
       </nav>
       <footer className="app-footer"><span>رهنما · قدم‌های کوچک، مسیرهای بزرگ</span><span><Icon name="lock" size={13}/> فضای شخصی تو</span></footer>
+      <MusicToggle />
     </div>
   );
 }

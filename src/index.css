@@ -997,3 +997,56 @@ code { border-radius: 5px; padding: 2px 5px; background: var(--surface-soft); di
 /* Excluded chapters: subtle, not locked-looking */
 .path-chapter-card.is-excluded { opacity: .72; filter: none; }
 .path-station.is-excluded { opacity: .75; filter: grayscale(.4); }
+
+/* موسیقی پس‌زمینهٔ آرام: دکمهٔ شناور */
+.music-toggle {
+  position: fixed;
+  z-index: 45;
+  bottom: 22px;
+  inset-inline-end: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 10px 28px rgba(26, 35, 74, .14);
+  cursor: pointer;
+  transition: color .18s ease, background .18s ease, transform .18s ease;
+}
+.music-toggle:hover { transform: translateY(-1px); }
+.music-toggle.is-on { color: var(--primary); background: var(--primary-soft); border-color: transparent; }
+.music-toggle.is-off { opacity: .82; }
+.music-toggle-slash {
+  position: absolute;
+  inset-inline-start: 11px;
+  width: 24px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(-38deg);
+  pointer-events: none;
+}
+.music-toggle.is-playing svg { animation: music-pulse 2.6s ease-in-out infinite; }
+@keyframes music-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.14); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-toggle.is-playing svg { animation: none; }
+  .music-toggle { transition: none; }
+}
+/* بالای ناوبری پایینی موبایل، بدون برخورد با آن */
+@media (max-width: 760px) {
+  .music-toggle {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    inset-inline-end: 14px;
+    padding: 9px 12px;
+  }
+  .music-toggle-label { display: none; }
+  .music-toggle-slash { inset-inline-start: 9px; }
+}

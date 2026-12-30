@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-type IconName = 'home' | 'plus' | 'book' | 'chart' | 'settings' | 'sparkles' | 'clock' | 'target' | 'check' | 'chevron' | 'arrow' | 'lock' | 'calendar' | 'logout' | 'search' | 'close' | 'trophy' | 'mail' | 'user' | 'sun' | 'moon' | 'trash' | 'refresh' | 'leaf' | 'flame' | 'puzzle' | 'atom' | 'sigma';
+type IconName = 'home' | 'plus' | 'book' | 'chart' | 'settings' | 'sparkles' | 'clock' | 'target' | 'check' | 'chevron' | 'arrow' | 'lock' | 'calendar' | 'logout' | 'search' | 'close' | 'trophy' | 'mail' | 'user' | 'sun' | 'moon' | 'trash' | 'refresh' | 'leaf' | 'flame' | 'puzzle' | 'atom' | 'sigma' | 'music';
 
 const paths: Record<IconName, ReactNode> = {
   home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>,
@@ -31,6 +31,7 @@ const paths: Record<IconName, ReactNode> = {
   puzzle: <><path d="M8 3h4a2 2 0 1 1 4 0h4v6a2 2 0 1 0 0 4v7h-6a2 2 0 1 0-4 0H4v-6a2 2 0 1 0 0-4V3z"/></>,
   atom: <><circle cx="12" cy="12" r="1.5"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)"/></>,
   sigma: <path d="M18 4H6l7 8-7 8h12"/>,
+  music: <><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></>,
 };
 
 export default function Icon({ name, size = 20, strokeWidth = 1.8 }: { name: IconName; size?: number; strokeWidth?: number }) {
