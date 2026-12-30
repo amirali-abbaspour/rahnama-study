@@ -57,7 +57,7 @@ export default function DuelPanel({ user, subjects, chapters, topics, onPointsCh
     ]);
     setLoading(false);
     if (openResult.error || mineResult.error) {
-      setError('بارگذاری دوئل‌ها انجام نشد. دوباره امتحان کن.');
+      setError('بارگذاری هم‌آورد‌ها انجام نشد. دوباره امتحان کن.');
       return;
     }
     setOpenDuels((openResult.data ?? []) as OpenDuel[]);
@@ -104,13 +104,13 @@ export default function DuelPanel({ user, subjects, chapters, topics, onPointsCh
     });
     setBusy(false);
     if (rpcError) {
-      setError('ساختن دوئل انجام نشد. دوباره امتحان کن.');
+      setError('ساختن هم‌آورد انجام نشد. دوباره امتحان کن.');
       return;
     }
     const result = data as DuelState | CreateDuelError;
     if ('error' in result) {
       setNotice(
-        `برای دوئل ۱۰ سؤال فعال لازم است، اما در این انتخاب فقط ${formatFaNumber(result.available)} سؤال هست. مدیران رهنما بانک سؤال را کامل می‌کنند؛ درس یا مبحث دیگری را امتحان کن.`,
+        `برای هم‌آورد ۱۰ سؤال فعال لازم است، اما در این انتخاب فقط ${formatFaNumber(result.available)} سؤال هست. مدیران رهنما بانک سؤال را کامل می‌کنند؛ درس یا مبحث دیگری را امتحان کن.`,
       );
       return;
     }
@@ -125,7 +125,7 @@ export default function DuelPanel({ user, subjects, chapters, topics, onPointsCh
     const { data, error: rpcError } = await supabase.rpc('join_duel', { p_duel_id: duelId });
     setBusy(false);
     if (rpcError) {
-      setError('پیوستن به دوئل انجام نشد؛ شاید حریف دیگری زودتر رسیده باشد.');
+      setError('پیوستن به هم‌آورد انجام نشد؛ شاید حریف دیگری زودتر رسیده باشد.');
       void load();
       return;
     }
@@ -139,7 +139,7 @@ export default function DuelPanel({ user, subjects, chapters, topics, onPointsCh
     const { error: rpcError } = await supabase.rpc('cancel_duel', { p_duel_id: duelId });
     setBusy(false);
     if (rpcError) {
-      setError('لغو دوئل انجام نشد.');
+      setError('لغو هم‌آورد انجام نشد.');
       return;
     }
     if (activeDuel?.id === duelId) setActiveDuel(null);
@@ -176,7 +176,7 @@ export default function DuelPanel({ user, subjects, chapters, topics, onPointsCh
         <div className="section-heading compact-heading">
           <div>
             <span className="eyebrow">رقابت یکی‌یکی</span>
-            <h3>دوئل تازه بساز</h3>
+            <h3>هم‌آورد تازه بساز</h3>
           </div>
           <span className="duel-versus" aria-hidden="true">⚔️</span>
         </div>
@@ -211,18 +211,18 @@ export default function DuelPanel({ user, subjects, chapters, topics, onPointsCh
           </label>
         </div>
         <button type="button" className="button primary-button duel-create-button" disabled={busy} onClick={() => void createDuel()}>
-          {busy ? 'در حال ساختن…' : 'ساختن دوئل و شروع پاسخ‌ها'}
+          {busy ? 'در حال ساختن…' : 'ساختن هم‌آورد و شروع پاسخ‌ها'}
         </button>
       </section>
 
       {loading ? (
-        <div className="surface-card"><p className="empty-inline">در حال بارگذاری دوئل‌ها…</p></div>
+        <div className="surface-card"><p className="empty-inline">در حال بارگذاری هم‌آورد‌ها…</p></div>
       ) : (
         <>
           <section className="surface-card duel-list-card">
-            <h3>دوئل‌های باز</h3>
+            <h3>هم‌آورد‌های باز</h3>
             {openDuels.length === 0 ? (
-              <p className="empty-inline">فعلاً کسی منتظر حریف نیست. اولین دوئل را تو بساز!</p>
+              <p className="empty-inline">فعلاً کسی منتظر حریف نیست. اولین هم‌آورد را تو بساز!</p>
             ) : (
               <ul className="duel-list">
                 {openDuels.map((duel) => (
@@ -236,7 +236,7 @@ export default function DuelPanel({ user, subjects, chapters, topics, onPointsCh
                       </small>
                     </span>
                     <button type="button" className="button primary-button" disabled={busy} onClick={() => void joinDuel(duel.id)}>
-                      قبول دوئل
+                      قبول هم‌آورد
                     </button>
                   </li>
                 ))}
@@ -245,9 +245,9 @@ export default function DuelPanel({ user, subjects, chapters, topics, onPointsCh
           </section>
 
           <section className="surface-card duel-list-card">
-            <h3>دوئل‌های من</h3>
+            <h3>هم‌آورد‌های من</h3>
             {myDuels.length === 0 ? (
-              <p className="empty-inline">هنوز دوئلی نداری.</p>
+              <p className="empty-inline">هنوز هم‌آوردی نداری.</p>
             ) : (
               <ul className="duel-list">
                 {myDuels.map((duel) => {
@@ -282,9 +282,9 @@ export default function DuelPanel({ user, subjects, chapters, topics, onPointsCh
           </section>
 
           <section className="surface-card duel-list-card">
-            <h3>برترین‌های دوئل</h3>
+            <h3>برترین‌های هم‌آورد</h3>
             {leaderboard.length === 0 ? (
-              <p className="empty-inline">هنوز دوئل تمام‌شده‌ای نیست تا رتبه‌ای ساخته شود.</p>
+              <p className="empty-inline">هنوز هم‌آورد تمام‌شده‌ای نیست تا رتبه‌ای ساخته شود.</p>
             ) : (
               <ol className="duel-board">
                 {leaderboard.map((entry, index) => (
@@ -294,8 +294,8 @@ export default function DuelPanel({ user, subjects, chapters, topics, onPointsCh
                     <span className="duel-row-copy">
                       <strong>{entry.display_name}</strong>
                       <small>
-                        {formatFaNumber(entry.wins)} برد از {formatFaNumber(entry.duels_played)} دوئل
-                        {' · '}{formatFaNumber(entry.duel_points)} امتیاز دوئل
+                        {formatFaNumber(entry.wins)} برد از {formatFaNumber(entry.duels_played)} هم‌آورد
+                        {' · '}{formatFaNumber(entry.duel_points)} امتیاز هم‌آورد
                       </small>
                     </span>
                     {index === 0 && <Icon name="trophy" size={18} />}
@@ -356,7 +356,7 @@ function DuelPlay({ duel, userId, onDuelChange, onBack, onCancel }: DuelPlayProp
   return (
     <div className="surface-card duel-play-card">
       <div className="duel-play-head">
-        <button type="button" className="text-button" onClick={onBack}>بازگشت به دوئل‌ها</button>
+        <button type="button" className="text-button" onClick={onBack}>بازگشت به هم‌آورد‌ها</button>
         <span className="exam-chip">{duel.topic_title ?? duel.subject_name ?? 'همهٔ مباحث'}</span>
         <span className="exam-chip">{statusLabel(duel)}</span>
       </div>
@@ -387,7 +387,7 @@ function DuelPlay({ duel, userId, onDuelChange, onBack, onCancel }: DuelPlayProp
       {error && <div className="form-alert error-alert" role="alert">{error}</div>}
 
       {cancelled ? (
-        <p className="empty-inline">این دوئل لغو شده است.</p>
+        <p className="empty-inline">این هم‌آورد لغو شده است.</p>
       ) : finished ? (
         <div className="duel-result">
           <h3>{duel.is_draw ? 'مساوی شد! 🤝' : iWon ? 'بردی! 🏆' : 'این بار حریف برد'}</h3>
@@ -395,7 +395,7 @@ function DuelPlay({ duel, userId, onDuelChange, onBack, onCancel }: DuelPlayProp
             نتیجه {formatFaNumber(duel.my_score ?? 0)} به {formatFaNumber(duel.opponent_score ?? 0)} شد
             و {formatFaNumber(duel.my_points_awarded ?? 0)} امتیاز گرفتی.
           </p>
-          <button type="button" className="button primary-button" onClick={onBack}>دوئل بعدی</button>
+          <button type="button" className="button primary-button" onClick={onBack}>هم‌آورد بعدی</button>
         </div>
       ) : current ? (
         <div className="question-box">
@@ -435,7 +435,7 @@ function DuelPlay({ duel, userId, onDuelChange, onBack, onCancel }: DuelPlayProp
                 setFeedback('');
               }}
             >
-              {duel.my_answered_count >= duel.question_count ? 'دیدن وضعیت دوئل' : 'سؤال بعدی'}
+              {duel.my_answered_count >= duel.question_count ? 'دیدن وضعیت هم‌آورد' : 'سؤال بعدی'}
             </button>
           )}
         </div>
@@ -444,10 +444,10 @@ function DuelPlay({ duel, userId, onDuelChange, onBack, onCancel }: DuelPlayProp
           <p className="empty-inline">
             پاسخ‌های تو تمام شد. {rival
               ? `منتظر ${rival.display_name} هستیم؛ همین صفحه هر چند ثانیه خودش تازه می‌شود.`
-              : 'منتظر حریف هستیم؛ دوئلت در فهرست دوئل‌های باز دیده می‌شود.'}
+              : 'منتظر حریف هستیم؛ هم‌آوردت در فهرست هم‌آورد‌های باز دیده می‌شود.'}
           </p>
           {duel.status === 'waiting' && duel.is_challenger && (
-            <button type="button" className="button secondary-button" onClick={onCancel}>لغو دوئل</button>
+            <button type="button" className="button secondary-button" onClick={onCancel}>لغو هم‌آورد</button>
           )}
         </div>
       )}

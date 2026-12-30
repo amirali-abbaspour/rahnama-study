@@ -10,7 +10,7 @@ const LETTERS = ['الف', 'ب', 'ج', 'د'];
 const SOURCE_LABELS: Record<MistakeQuestion['source'], string> = {
   exam: 'آزمونک',
   question: 'یکی‌یکی',
-  duel: 'دوئل',
+  duel: 'هم‌آورد',
 };
 
 export function MistakeCard({ onOpen }: { onOpen: () => void }) {
@@ -53,7 +53,7 @@ export function MistakeCard({ onOpen }: { onOpen: () => void }) {
         </p>
       ) : (
         <p className="mistake-card-copy">
-          دفترت خالی است. هر سؤال غلط در آزمونک، یکی‌یکی و دوئل اینجا ثبت می‌شود تا هفتهٔ بعد جبرانش کنی.
+          دفترت خالی است. هر سؤال غلط در آزمونک، یکی‌یکی و هم‌آورد اینجا ثبت می‌شود تا هفتهٔ بعد جبرانش کنی.
         </p>
       )}
       <button type="button" className="button secondary-button" onClick={onOpen}>
@@ -171,7 +171,7 @@ export function MistakeReview({ onPointsChanged }: { onPointsChanged: () => void
           <p>
             {result && result.total_unresolved > 0
               ? 'بقیهٔ اشتباه‌ها هنوز به موعد مرورشان نرسیده‌اند؛ یک هفته بعد از هر اشتباه، سؤال اینجا برمی‌گردد.'
-              : 'دفترت خالی است. سؤال‌های غلط و نزدهٔ آزمونک و سؤال‌های غلط یکی‌یکی و دوئل خودکار اینجا ثبت می‌شوند.'}
+              : 'دفترت خالی است. سؤال‌های غلط و نزدهٔ آزمونک و سؤال‌های غلط یکی‌یکی و هم‌آورد خودکار اینجا ثبت می‌شوند.'}
           </p>
           <button type="button" className="button secondary-button" onClick={() => void load()}>
             <Icon name="refresh" size={15} /> تازه‌سازی

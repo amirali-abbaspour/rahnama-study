@@ -253,9 +253,9 @@ export function buildSmartPack(data: StudyData, extra: ExtraData, today = tehran
   } else if (extra.openDuels > 0 || duelToday) {
     items.push({
       id: 'duel',
-      title: duelToday ? 'دوئل امروز را بازی کرده‌ای' : 'یک دوئل باز منتظر حریف است',
-      detail: duelToday ? 'امتیاز دوئل در دفتر امتیازهایت ثبت شده.' : `${extra.openDuels} دوئل باز برای ملحق‌شدن هست.`,
-      actionLabel: 'دوئل',
+      title: duelToday ? 'هم‌آورد امروز را بازی کرده‌ای' : 'یک هم‌آورد باز منتظر حریف است',
+      detail: duelToday ? 'امتیاز هم‌آورد در دفتر امتیازهایت ثبت شده.' : `${extra.openDuels} هم‌آورد باز برای ملحق‌شدن هست.`,
+      actionLabel: 'هم‌آورد',
       action: { kind: 'duel' },
       done: duelToday,
     });

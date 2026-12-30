@@ -54,7 +54,7 @@ export default function ExamsPage({
           <Icon name="puzzle" size={17} /> یکی یکی
         </button>
         <button type="button" role="tab" aria-selected={active === 'duel'} className={active === 'duel' ? 'active' : ''} onClick={() => choose('duel')}>
-          <Icon name="flame" size={17} /> دوئل
+          <Icon name="flame" size={17} /> هم‌آورد
         </button>
         <button type="button" role="tab" aria-selected={active === 'mistakes'} className={active === 'mistakes' ? 'active' : ''} onClick={() => choose('mistakes')}>
           <Icon name="book" size={17} /> دفتر اشتباه‌ها
