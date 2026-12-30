@@ -376,3 +376,25 @@ export interface SubmitAnswerResult {
   mistake_resolved?: boolean;
   mistake_recorded?: boolean;
 }
+
+// Phase 5: smart review + weekly mentor (client-side from existing data)
+export interface PointEvent {
+  id: string;
+  user_id: string;
+  points: number;
+  source: string;
+  subject_id: string | null;
+  topic_id: string | null;
+  ref_id: string | null;
+  created_at: string;
+}
+
+export interface MistakeRow {
+  user_id: string;
+  question_id: string;
+  source: string;
+  wrong_count: number;
+  last_wrong_at: string;
+  due_at: string;
+  resolved_at: string | null;
+}

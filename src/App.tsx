@@ -216,6 +216,12 @@ export default function App() {
                 onReviewTopic={(topicId) => openLog(topicId)}
                 onLog={() => openLog()}
                 onOpenMistakes={() => { setExamsSubsection('mistakes'); goTab('exams'); }}
+                onOneByOne={(topicId) => {
+                  setOneByOneTopicId(topicId);
+                  setExamsSubsection('onebyone');
+                  goTab('exams');
+                }}
+                onOpenExams={(subsection) => { setExamsSubsection(subsection); goTab('exams'); }}
               />
             )}
             {activeTab === 'exams' && (

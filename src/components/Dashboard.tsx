@@ -10,6 +10,7 @@ import Achievements from './Achievements';
 import WeeklyGoals from './WeeklyGoals';
 import TasksCard from './TasksCard';
 import { MistakeCard } from './MistakeNotebook';
+import SmartReview from './SmartReview';
 
 interface DashboardProps {
   user: User;
@@ -19,9 +20,11 @@ interface DashboardProps {
   onReviewTopic: (topicId: string) => void;
   onLog: () => void;
   onOpenMistakes: () => void;
+  onOneByOne: (topicId: string) => void;
+  onOpenExams: (subsection: 'exam' | 'duel') => void;
 }
 
-export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewTopic, onLog, onOpenMistakes }: DashboardProps) {
+export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewTopic, onLog, onOpenMistakes, onOneByOne, onOpenExams }: DashboardProps) {
   const [goal, setGoal] = useState(data.profile?.daily_goal ?? '');
   const [goalEditing, setGoalEditing] = useState(!data.profile?.daily_goal);
   const [goalBusy, setGoalBusy] = useState(false);
@@ -97,6 +100,16 @@ export default function Dashboard({ user, data, onNavigate, onRefresh, onReviewT
         <div className="hero-panel-art" aria-hidden="true"><div className="art-circle circle-a"/><div className="art-circle circle-b"/><div className="art-book"><Icon name="book" size={43}/></div><span className="art-star star-a">✦</span><span className="art-star star-b">✧</span></div>
         <button type="button" className="button hero-log-button" onClick={onLog}><Icon name="plus" size={19} /> ثبت مطالعه</button>
       </section>
+
+      <SmartReview
+        user={user}
+        data={data}
+        onOpenMistakes={onOpenMistakes}
+        onOneByOne={onOneByOne}
+        onLogTopic={onReviewTopic}
+        onOpenExams={onOpenExams}
+        onGoPath={() => onNavigate('path')}
+      />
 
       <div className="home-frames">
         <StreakGrid logs={data.logs} subjects={data.subjects} chapters={data.chapters} topics={data.topics} />
