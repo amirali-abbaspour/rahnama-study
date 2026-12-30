@@ -8,6 +8,7 @@ import { AVATARS, avatarUrl } from '../lib/avatars';
 import MedalsDegrees from './MedalsDegrees';
 import ShareCard from './ShareCard';
 import { useAmbientMusic } from '../lib/ambientMusic';
+import InstallButton from './InstallButton';
 
 interface SettingsPanelProps {
   user: User;
@@ -168,6 +169,11 @@ export default function SettingsPanel({ user, profile, data, isAdmin, onOpenAdmi
       <section className="surface-card settings-card">
         <div className="settings-section-heading"><span className="settings-icon"><Icon name="music" /></span><div><h3>موسیقی پس‌زمینهٔ آرام</h3><p>یک موسیقی ملایم هنگام مطالعه پخش می‌شود؛ هر وقت خواستی قطعش کن.</p></div></div>
         <div className="theme-row"><div><strong>{music.enabled ? 'موسیقی روشن است' : 'موسیقی خاموش است'}</strong><small>این انتخاب فقط روی همین مرورگر ذخیره می‌شود و با دکمهٔ شناور موسیقی همگام است.</small></div><button type="button" className={`toggle-switch ${music.enabled ? 'on' : ''}`} onClick={music.toggle} aria-label="موسیقی پس‌زمینهٔ آرام" aria-pressed={music.enabled}><i /></button></div>
+      </section>
+
+      <section className="surface-card settings-card">
+        <div className="settings-section-heading"><span className="settings-icon"><Icon name="sparkles" /></span><div><h3>نصب رهنما</h3><p>رهنما را مثل یک برنامه روی گوشی یا رایانه‌ات نصب کن تا سریع‌تر باز شود.</p></div></div>
+        <InstallButton />
       </section>
 
       <section className="surface-card settings-card privacy-card">
