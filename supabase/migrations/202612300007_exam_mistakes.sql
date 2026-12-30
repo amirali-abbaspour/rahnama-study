@@ -28,8 +28,7 @@ alter table public.mistake_notebook
 update public.mistake_notebook set id = gen_random_uuid() where id is null;
 alter table public.mistake_notebook
   alter column id set default gen_random_uuid(),
-  alter column id set not null,
-  alter column question_id drop not null;
+  alter column id set not null;
 
 -- Swap the old (user_id, question_id) primary key for a surrogate id key so
 -- exam-question rows (question_id null) can exist.
@@ -58,6 +57,8 @@ begin
       check ((question_id is null) <> (exam_question_id is null));
   end if;
 end $$;
+
+alter table public.mistake_notebook alter column question_id drop not null;
 
 create unique index if not exists idx_mistake_notebook_user_question
   on public.mistake_notebook(user_id, question_id)
