@@ -2,6 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import Icon from './Icon';
 
+const inAppBrowser = /Instagram|FBAN|FBAV|Telegram/i.test(navigator.userAgent)
+  || 'TelegramWebviewProxy' in window
+  || 'TelegramWebview' in window;
+
 export default function AuthScreen() {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
@@ -68,6 +72,11 @@ export default function AuthScreen() {
         <div className="eyebrow">همراه آرامِ مسیر یادگیری</div>
         <h1>رهنما</h1>
         <p className="auth-intro">قرار نیست هر روز عالی باشی؛ فقط کافی است دوباره شروع کنی.</p>
+        {inAppBrowser && (
+          <div className="form-alert error-alert" role="alert">
+            داری رهنما را داخل تلگرام یا اینستاگرام باز می‌کنی؛ ورودت اینجا ذخیره نمی‌ماند و هر بار بیرون می‌افتی. از منوی بالا «باز کردن در مرورگر» را بزن و در کروم وارد شو.
+          </div>
+        )}
 
         <div className="auth-switch" role="tablist" aria-label="نوع ورود">
           <button type="button" className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); setMessage(''); }}>ورود</button>
