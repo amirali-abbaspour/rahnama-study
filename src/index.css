@@ -720,7 +720,7 @@ code { border-radius: 5px; padding: 2px 5px; background: var(--surface-soft); di
   .onebyone-selectors, .admin-form-row { grid-template-columns: 1fr; }
   .exam-card-head { flex-wrap: wrap; }
   .admin-option-row { grid-template-columns: 96px 1fr; }
-  .admin-header-button { display: none; }
+  .admin-header-button { padding: 6px 9px; font-size: 11px; }
   .certificate-frame { padding: 34px 18px 26px; }
   .certificate-frame h2 { font-size: 24px; }
   .certificate-name { font-size: 21px; }
