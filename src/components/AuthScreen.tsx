@@ -43,25 +43,6 @@ export default function AuthScreen() {
     setBusy(false);
   };
 
-  const sendMagicLink = async () => {
-    if (!supabase || !email.trim()) {
-      setError('اول ایمیلت را وارد کن.');
-      return;
-    }
-    setBusy(true);
-    setError('');
-    setMessage('');
-    const { error: magicError } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: window.location.origin },
-    });
-    if (magicError) {
-      const lower = magicError.message.toLowerCase();
-      if (lower.includes('rate limit') || lower.includes('email rate')) setError('سقف ارسال ایمیل موقتاً پر شده است؛ با گذرواژه وارد شو یا چند دقیقه بعد دوباره تلاش کن.');
-      else setError(magicError.message);
-    } else setMessage('لینک ورود برایت ایمیل شد. صندوق ورودی را بررسی کن.');
-    setBusy(false);
-  };
 
   return (
     <main className="auth-page">
@@ -105,9 +86,6 @@ export default function AuthScreen() {
             <Icon name="arrow" size={18} />
           </button>
         </form>
-        <button type="button" className="magic-link" onClick={sendMagicLink} disabled={busy}>
-          ورود با لینک یک‌بارمصرف ایمیل
-        </button>
         <div className="privacy-note"><Icon name="lock" size={15} /> اطلاعات مطالعه‌ات پیش‌فرض فقط برای خودت قابل مشاهده است.</div>
       </section>
       <p className="auth-footnote">قدم‌های کوچک هم پیشرفت‌اند.</p>
