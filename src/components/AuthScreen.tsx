@@ -31,6 +31,7 @@ export default function AuthScreen() {
       if (lower.includes('invalid login credentials')) setError('ایمیل یا گذرواژه درست نیست.');
       else if (lower.includes('already registered')) setError('این ایمیل قبلاً ثبت شده است؛ وارد حساب شو.');
       else if (lower.includes('password')) setError('گذرواژه باید دست‌کم ۶ نویسه داشته باشد.');
+      else if (lower.includes('rate limit') || lower.includes('email rate')) setError('سقف ارسال ایمیل موقتاً پر شده است؛ چند دقیقه صبر کن و با گذرواژه وارد شو.');
       else setError(result.error.message);
     } else if (mode === 'signup' && !result.data.session) {
       setMessage('حساب ساخته شد. برای تأیید ایمیل، پیامی که فرستادیم را بررسی کن.');
@@ -50,8 +51,11 @@ export default function AuthScreen() {
       email: email.trim(),
       options: { emailRedirectTo: window.location.origin },
     });
-    if (magicError) setError(magicError.message);
-    else setMessage('لینک ورود برایت ایمیل شد. صندوق ورودی را بررسی کن.');
+    if (magicError) {
+      const lower = magicError.message.toLowerCase();
+      if (lower.includes('rate limit') || lower.includes('email rate')) setError('سقف ارسال ایمیل موقتاً پر شده است؛ با گذرواژه وارد شو یا چند دقیقه بعد دوباره تلاش کن.');
+      else setError(magicError.message);
+    } else setMessage('لینک ورود برایت ایمیل شد. صندوق ورودی را بررسی کن.');
     setBusy(false);
   };
 
